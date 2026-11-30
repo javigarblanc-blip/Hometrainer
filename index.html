@@ -570,7 +570,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.31.0';
+const VER = '0.32.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -828,6 +828,17 @@ const BASE_WK = [
     segs:[...WU(6), M(5,.68,'Llano'), M(8,.88,'Puerto 1'), M(4,.55,'Bajada'), M(5,.7,'Llano'), M(8,.92,'Puerto 2'), M(3,.55,'Bajada'), M(4,.97,'Puerto final'), ...CD(2)]},
   {id:'test20_45', name:"Test de 20 min en 45'", tipo:'Test', test:'20', modo:'grade', desc:'El test de 20 minutos sin el esfuerzo previo de 5 minutos, para que quepa en 45. Tu FTP es el 95 % de la media. Empieza en modo Pendiente.',
     segs:[...WU(8), ...rep(2,[M(1,1.05,'Activación'), M(1,.5,'Suave')]), M(2,.55,'Suave'), M(20,1.0,'TEST 20 min: a tope'), ...CD(9)]},
+  // ---- Añadidos v0.32: HIIT en 45'
+  {id:'hiit_3015x3', name:'30/15 en bloques 3×8', tipo:'VO2max', desc:'Tres bloques de 8 cambios de 30 s fuerte y 15 s suave, con 3 minutos entre bloques. Mucho tiempo cerca del VO2 máx sin series largas.',
+    segs:[...WU3(), ...rep(3,[...rep(8,[Sx(30,1.2,'ON'), Sx(15,.5,'OFF')]), M(3,.5,'Recupera')]), ...CD(5)]},
+  {id:'hiit_4x4', name:"VO2 4×4 en 45'", tipo:'VO2max', desc:'El clásico 4×4 al 112 % con 3 minutos de recuperación, para que quepa en 45 minutos.',
+    segs:[...WU3(), ...series(4,4,1.12,3,.5,'VO2'), ...CD(5)]},
+  {id:'hiit_mixto', name:'HIIT mixto: 4 minutos y 30/15', tipo:'VO2max', desc:'Dos series de 4 minutos al 112 % y, con el VO2 ya arriba, un bloque de 10 cambios de 30/15.',
+    segs:[...WU3(), ...series(2,4,1.12,3,.5,'VO2'), ...rep(10,[Sx(30,1.2,'ON'), Sx(15,.5,'OFF')]), ...CD(8)]},
+  {id:'hiit_tabata', name:'30/15 con Tabata final', tipo:'VO2max', desc:'Dos bloques de 30/15 y, para rematar, un Tabata: 8 veces 20 s a tope y 10 s suave. Si el ERG no sigue los cambios del Tabata, pasa a modo Pendiente y dalo todo.',
+    segs:[...WU3(), ...rep(2,[...rep(10,[Sx(30,1.2,'ON'), Sx(15,.5,'OFF')]), M(4,.5,'Recupera')]), ...rep(8,[Sx(20,1.7,'Tabata'), Sx(10,.45,'OFF')]), ...CD(6)]},
+  {id:'hiit_express', name:'Express 30: 30/15', tipo:'VO2max', desc:'Media hora con dos bloques de 8 cambios de 30/15. Para los días con prisa o de descarga.',
+    segs:[...WU(7), ...rep(2,[...rep(8,[Sx(30,1.2,'ON'), Sx(15,.5,'OFF')]), M(4,.5,'Recupera')]), ...CD(4)]},
   {id:'rampa', name:'Test de rampa', tipo:'Test', test:'rampa', desc:'3 min a 100 W y después +20 W cada minuto hasta que no puedas más. Tu FTP estimado es el 75 % de tu mejor minuto. Cuando no puedas mantener los vatios, pulsa Terminar.',
     segs:[{d:180, w:100, n:'Calentamiento'}, ...Array.from({length:30}, (_, i) => ({d:60, w:120 + 20*i, n:'Escalón ' + (i+1)}))]},
   {id:'test20', name:'Test de 20 minutos', tipo:'Test', test:'20', modo:'grade', desc:'El test clásico: 20 minutos al máximo que puedas sostener. Tu FTP es el 95 % de la media. Empieza en modo Pendiente para que tú controles el esfuerzo; los vatios que salen son solo una guía.',
@@ -940,7 +951,10 @@ const PLANS = [
   {id:'afina', name:'Plan afinamiento', nivel:'Todos', semanas:8, desc:'Para bajar peso sin perder fuerza: fondos en Z2 que crecen (queman mucho y cansan poco), un sweet spot a la semana para no perder FTP y series cortas que siguen gastando después. Te marca un objetivo de kcal por semana y sigue tu peso y tus W/kg. El peso baja sobre todo con lo que comes: el rodillo ayuda a gastar más y a no perder músculo.',
     weeks:[{t:'Arranque', s:['z2_45acel','rec45','ss_3x10','z2_60']}, {t:'Carga', s:['vo2_express','z2_45','ss_2x15','z2_75']}, {t:'Carga', s:['vo2_3015','z2_45cad','ss_3x15','z2_90']},
            {t:'Descarga', s:['z2_45','rec30','tempo_3x12','z2_60']}, {t:'Carga', s:['vo2_4020_45','z2_45','ss_4x12','z2_90']}, {t:'Carga', s:['vo2_express','z2_45acel','ss_2x20','z2_tempo']},
-           {t:'Carga', s:['vo2_3015','z2_45cad','ss_3x20','z2_120']}, {t:'Test', s:['ss_2x15','rec30','activacion','rampa']}]},
+           {t:'Carga', s:['vo2_3015','z2_45cad','ss_3x20','z2_120']}, {t:'Test', s:['ss_2x15','rec30','activacion','rampa']}]},  // ---- v0.32: HIIT en 45 minutos
+  {id:'hiit45', name:"HIIT en 45'", nivel:'Alto', semanas:6, desc:'Seis semanas de intervalos de alta intensidad en sesiones de 45 minutos como mucho: microintervalos 30/15 y 40/20, series de 3 y 4 minutos, una semana de descarga y un final con Tabata y test de rampa. Dos sesiones duras por semana como máximo; el resto, Z2 para llegar con piernas. Mejor con una buena base detrás.',
+    weeks:[{t:'Microintervalos', s:['vo2_3015','z2_45cad','vo2_4020_45','z2_45']}, {t:'Microintervalos', s:['hiit_3015x3','z2_45cad','vo2_6x2','z2_45acel']}, {t:'Series largas', s:['hiit_4x4','z2_45cad','vo2_5x3c','z2_45']},
+           {t:'Descarga', s:['hiit_express','rec30','z2_45','z2_40']}, {t:'Carga', s:['hiit_mixto','z2_45cad','hiit_tabata','z2_45acel']}, {t:'Test', s:['an_sprints45','rec30','activacion','rampa']}]},
 ];
 const planById = id => PLANS.find(p => p.id === id);
 // kJ de un workout (1 kJ de trabajo en la bici ≈ 1 kcal gastada, por un rendimiento del cuerpo de ~24 %)
