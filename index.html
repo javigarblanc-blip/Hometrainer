@@ -609,7 +609,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.33.2';
+const VER = '0.33.3';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2103,10 +2103,24 @@ function sendGrade(g){
   g = Math.max(-10, Math.min(20, g));
   BT.cmd = {t:'grade', v:g};
   const v = Math.round((g + 200) * 100);
-  return fecWrite([0x33, 0xFF, 0xFF, 0xFF, 0xFF, v & 0xFF, (v >> 8) & 0xFF, 0x50]);
+  return fecWrite([0x33, 0xFF, 0xFF, 0xFF, 0xFF, v & 0xFF, (v >> 8) & 0xFF, Math.round(SIM_CRR / 5e-5)]);
 }
+// Página 0x32: resistencia del aire. Sin ella el rodillo usa la suya por defecto (0,51 kg/m), un tercio más que la de Umbral.
+function sendWind(){
+  const w = Math.max(0, Math.min(1.86, SIM_WRC * (BT.simK || 1)));
+  return fecWrite([0x32, 0xFF, 0xFF, 0xFF, 0xFF, Math.round(w * 100), 127, 100]);
+}
+function simTune(){
+  if (!trainerOn() || !BT.cmd || BT.cmd.t !== 'grade') return;
+  const k = pmRatio();
+  if (Math.abs(k - (BT.simK || 1)) < .03) return;
+  BT.simK = k; sendUserCfg(); sendWind();
+}
+// v0.33.3: en modo pendiente el rodillo frena según sus propios vatios. Si marca menos que el medidor, cada rampa se nota más dura:
+// se le pasa el peso y el viento multiplicados por rodillo/medidor (BT.simK) para que con el medidor cuadre con la física de Umbral.
+const SIM_CRR = .005, SIM_WRC = .32 * 1.2; // mismos números que eqSpeed: crr 0,005 y CdA 0,32 con aire 1,2 (kg/m)
 function sendUserCfg(){
-  const u = Math.round((S.peso || 75) * 100), bike = 180;
+  const k = BT.simK || 1, u = Math.round(Math.max(20, ((S.peso || 75) + 9) * k - 9) * 100), bike = 180;
   return fecWrite([0x37, u & 0xFF, (u >> 8) & 0xFF, 0xFF, ((bike & 0x0F) << 4) | 0x0F, (bike >> 4) & 0xFF, 70, 0x00]);
 }
 function resendCmd(){ if (!BT.cmd) return; BT.cmd.t === 'erg' ? sendERG(BT.cmd.v) : sendGrade(BT.cmd.v); }
@@ -2129,7 +2143,7 @@ async function setupTrainer(dev){
   }catch(e){ BT.fecTx = null; }
   if (!ok) throw new Error('el rodillo no ofrece datos compatibles');
   BT.dev = dev; if (dev.id && S.trainerId !== dev.id){ S.trainerId = dev.id; saveS(); }
-  sendUserCfg();
+  BT.simK = 1; sendUserCfg(); sendWind();
   updateConn();
 }
 // Conexión sin selector a un aparato ya emparejado (Chrome con getDevices); espera a que anuncie hasta 'ms'
@@ -2904,7 +2918,7 @@ function tick(){
     if (r.p.length % 30 === 0) saveLive();
   }
   P.p3.push(pw); if (P.p3.length > 3) P.p3.shift();
-  pmTrack();
+  pmTrack(); simTune();
   ergGuard(pw);
   if (P.route) routeGradeSend(false); else applyTarget(false);
   render();
@@ -3128,6 +3142,7 @@ function endSession(){
       saveActs();
     }
   }
+  if (pmLive() && BT.pmM.n >= 60){ meta.pmr = Math.round(BT.pmM.t / BT.pmM.p * 100) / 100; saveActs(); }
   if (P.atk && P.atk.done.length){ meta.atk = {ok:P.atk.ok, n:P.atk.done.length, pts:P.atk.pts}; saveActs(); }
   if (P.vu) vuFinish(meta, P.rec);
   if (P.prev && P.wk){ const v = vsCompare(P.rec, P.prev.rec, P.wk); if (v){ meta.vs = Object.assign(v, {id:P.prev.a.id, date:P.prev.a.date, ftp:P.prev.a.ftp}); saveActs(); } }
@@ -3312,6 +3327,7 @@ function showAct(id, fresh){
       ${a.wMin != null ? `<div><span>W' mínimo</span><b style="color:${wcol(a.wMin)}">${Math.round(a.wMin * 100)} %</b></div>` : ''}
     </div>
     ${rec ? actChart(rec, a) : ''}
+    ${a.pmr && Math.abs(a.pmr - 1) >= .05 ? `<div class="small mut" style="margin:8px 0">El rodillo marcaba un ${Math.round(Math.abs(1 - a.pmr) * 100)} % ${a.pmr < 1 ? 'menos' : 'más'} que tu medidor. Umbral ya lo compensa en ERG y en pendiente.</div>` : ''}
     ${decCard(a)}
     ${a.zt ? `<h3 style="margin-top:16px">Tiempo en zonas de potencia</h3>${zoneBars(a.zt)}` : ''}
     ${(() => { const hz = a.hz || (rec ? hrZones(rec.hr) : null); return hz ? `<h3 style="margin-top:16px">Tiempo en zonas de pulso</h3>${hrBars(hz)}` : ''; })()}
