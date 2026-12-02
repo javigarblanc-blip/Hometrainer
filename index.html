@@ -406,6 +406,41 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 .coachcard .av{width:44px;height:44px;border-radius:14px;background:var(--accbg);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+
+/* v0.35: Umbral Wrapped */
+.wrp{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;flex-direction:column;overflow:hidden;color:var(--txt);touch-action:manipulation;user-select:none}
+.wrp.on{display:flex}
+.wrp .glow{position:absolute;inset:-20%;background:radial-gradient(40% 35% at var(--gx,20%) var(--gy,25%),var(--g1) 0,transparent 70%),radial-gradient(45% 40% at 85% 85%,var(--g2) 0,transparent 70%);opacity:.38;transition:all .9s ease;pointer-events:none}
+.wrp .bars{position:relative;display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 14px 0;z-index:2}
+.wrp .bars i{flex:1;height:3px;border-radius:2px;background:var(--s3);overflow:hidden}
+.wrp .bars i b{display:block;height:100%;width:0;background:var(--txt)}
+.wrp .bars i.done b{width:100%}.wrp .bars i.cur b{width:100%;transition:width .35s}
+.wrp .x{position:absolute;right:10px;top:calc(18px + env(safe-area-inset-top));z-index:4;width:40px;height:40px;border-radius:50%;border:0;background:var(--s2);font-size:20px}
+.wrp .wc{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px 26px 30px;z-index:1;max-width:560px;margin:0 auto;width:100%}
+.wrp .k{font:700 15px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.wrp h2{font:800 clamp(30px,8.5vw,46px)/1.05 var(--body);margin:6px 0 14px;text-transform:none}
+.wrp .big{font:700 clamp(84px,27vw,150px)/.9 var(--num);letter-spacing:-.02em}
+.wrp .big small{font-size:.32em;color:var(--mut);margin-left:6px}
+.wrp .p{font-size:18px;line-height:1.4;color:var(--adv)}
+.wrp .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin-top:10px}
+.wrp .wgrid b{display:block;font:700 46px/1 var(--num)}.wrp .wgrid>div>span{color:var(--mut);font-size:14px}
+.wrp .brinco{width:min(46vw,210px);align-self:center;margin-bottom:10px}
+.wrp .mbars{display:flex;align-items:flex-end;gap:5px;height:130px;margin:18px 0 6px}
+.wrp .mbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.wrp .mbars i{width:100%;border-radius:5px 5px 2px 2px;background:var(--s3);transform-origin:bottom;animation:wrbar .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i) * 50ms + .3s)}
+.wrp .mbars i.top{background:var(--acc)}
+.wrp .mbars span{font-size:11px;color:var(--mut)}
+.wrp .in{animation:wrin .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 140ms)}
+.wrp .hint{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:var(--dim);z-index:2;pointer-events:none}
+.wrp .row3{display:flex;gap:10px;margin-top:14px}.wrp .row3>div{flex:1;background:var(--s1);border-radius:var(--r2);padding:12px 10px;text-align:center}
+.wrp .row3 b{display:block;font:700 34px/1 var(--num)}.wrp .row3 span{font-size:12px;color:var(--mut)}
+@keyframes wrin{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes wrbar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes wrpop{0%{transform:scale(.6) rotate(-6deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:none}}
+.wrp .pop{animation:wrpop .8s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.wrp .in,.wrp .pop,.wrp .mbars i{animation:none}}
+.wrapban{display:flex;gap:12px;align-items:center;margin:10px 0;padding:14px;border-radius:var(--r1);background:var(--s1);border:1px solid var(--acc);cursor:pointer}
+.wrapban img{width:58px;height:58px;flex:none}.wrapban b{font-size:17px}
 </style>
 </head>
 <body>
@@ -415,6 +450,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
   <div class="top"><div class="tx"><div class="date" id="hDate"></div><h1 id="hello">Hola</h1><div class="hsay" id="hSay" onclick="openCoach()"></div></div><img class="mascot" id="mascot" src="mascota/saludo.webp" alt="" onclick="openCoach()"></div>
   <div id="homeWarn"></div>
   <div id="recover"></div>
+  <div id="wrapBox"></div>
   <div id="installBox"></div>
   <div class="devs">
     <button class="chip" id="cTrainer" onclick="connectTrainer()"><i class="dot"></i><span>Rodillo</span></button>
@@ -622,7 +658,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.35.1';
+const VER = '0.35.2';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2515,6 +2551,132 @@ function vozTxt(t){
     .replace(/[¡!]?Croac[,.!]?/gi, 'Croac.').replace(/\s+/g, ' ').trim();
 }
 // prio 2: corta lo que esté diciendo (cuenta atrás, cambios de bloque); prio 1: solo si está callado o lleva poco en cola
+
+// ================= v0.35: UMBRAL WRAPPED (tu año en tarjetas) =================
+const WR = {y:0, i:0, cards:[], d:null};
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const wrYear = () => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); };
+const wrSeason = () => { const m = new Date().getMonth(); return m === 11 || m === 0; };
+function wrData(y){
+  const t0 = new Date(y, 0, 1).getTime(), t1 = new Date(y + 1, 0, 1).getTime();
+  const A = ACTS.filter(a => a.date >= t0 && a.date < t1).slice().sort((a, b) => a.date - b.date);
+  if (!A.length) return null;
+  const sum = f => A.reduce((x, a) => x + (f(a) || 0), 0);
+  const d = {y, n:A.length, h:sum(a => a.dur) / 3600, km:sum(a => a.dist), kj:sum(a => a.kj), tss:sum(a => a.tssP != null ? a.tssP : a.tss), gain:sum(a => actGain(a))};
+  d.mh = Array(12).fill(0); A.forEach(a => { d.mh[new Date(a.date).getMonth()] += a.dur / 3600; });
+  d.bm = d.mh.indexOf(Math.max(...d.mh));
+  const dw = Array(7).fill(0); A.forEach(a => dw[dow(a.date)]++); d.dow = dw.indexOf(Math.max(...dw));
+  const hrs = A.map(a => new Date(a.date).getHours()).sort((a, b) => a - b); d.hour = hrs[Math.floor(hrs.length / 2)];
+  // FTP al empezar el año y ahora
+  const fh = (S.ftpHist || []).slice().sort((a, b) => a.date - b.date);
+  const before = fh.filter(x => x.date < t0); d.f0 = before.length ? before[before.length - 1].ftp : (fh.find(x => x.date >= t0) || {}).ftp || A[0].ftp || S.ftp;
+  const inY = fh.filter(x => x.date < t1); d.f1 = inY.length ? inY[inY.length - 1].ftp : S.ftp;
+  if (y === new Date().getFullYear()) d.f1 = S.ftp;
+  d.best = {}; [60, 300, 1200].forEach(k => { d.best[k] = Math.max(0, ...A.filter(a => a.best && !a.noPR).map(a => a.best[k] || 0)) || null; });
+  d.hard = A.slice().sort((a, b) => (b.tssP != null ? b.tssP : b.tss) - (a.tssP != null ? a.tssP : a.tss))[0];
+  d.prs = sum(a => a.prs && !a.noPR ? a.prs.length : 0); d.medals = A.filter(a => a.chal && a.chal.got).length;
+  d.ghosts = A.filter(a => a.ghostRes && a.ghostRes.best && a.ghostRes.prev).length; d.atk = sum(a => a.atk ? a.atk.ok : 0);
+  const cnt = {}; A.forEach(a => { const k = a.name; cnt[k] = (cnt[k] || 0) + 1; }); const fav = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; d.fav = {name:fav, n:cnt[fav]};
+  // semanas seguidas entrenando
+  const wk = new Set(A.map(a => Math.floor((a.date - t0 + 3 * DAY) / (7 * DAY))));
+  let st = 0, best = 0; for (let w = 0; w <= 53; w++){ st = wk.has(w) ? st + 1 : 0; best = Math.max(best, st); } d.weeks = wk.size; d.streak = best;
+  // personalidad según el tiempo en zonas
+  const zt = Array(7).fill(0); A.forEach(a => (a.zt || []).forEach((v, i) => zt[i] += v || 0)); const zT = zt.reduce((a, b) => a + b, 0) || 1;
+  const low = (zt[1] + zt[2]) / zT, mid = (zt[3] + zt[4]) / zT, hi = (zt[5] + zt[6]) / zT, gh = d.gain / Math.max(1, d.h);
+  d.type = gh > 250 ? ['El Escalador', 'puerto', `Has subido ${Math.round(gh)} m por cada hora de rodillo. Donde hay rampa, estás tú.`]
+    : hi >= .12 ? ['El Explosivo', 'esfuerzo', `Un ${Math.round(hi * 100)} % de tu tiempo en Z5-Z6. Series, ataques y piernas que queman.`]
+    : low >= .7 ? ['El Diésel', 'pedal1', `Un ${Math.round(low * 100)} % de tu tiempo en Z1-Z2. Fondo, paciencia y motor que no se apaga.`]
+    : mid >= .35 ? ['El Rodador de Umbral', 'meta', `Un ${Math.round(mid * 100)} % entre tempo y umbral. Ahí donde duele pero se aguanta.`]
+    : ['El Todoterreno', 'logro', 'Un poco de todo: fondo, series y rutas. Lo que toque, lo haces.'];
+  d.ext = EXT.filter(e => e.date >= t0 && e.date < t1); d.extKm = d.ext.reduce((x, e) => x + (e.dist || 0), 0) / 1000;
+  return d;
+}
+const wrN = (v, dp = 0) => `<span data-to="${v}" data-dp="${dp}">0</span>`;
+function wrCards(d){
+  const C = [], fdp = d.f1 - d.f0, pct = Math.round(fdp / d.f0 * 100), peso = S.peso || 75;
+  C.push({g:['var(--acc)', 'var(--tsb)'], h:`<img class="brinco pop" src="mascota/logro.webp" alt=""><div class="k in">Umbral Wrapped</div><h2 class="in" style="--d:1">Tu ${d.y} sobre el rodillo</h2><div class="p in" style="--d:2">Brinco ha estado mirando cada pedalada. Toca para ver qué ha pasado.</div>`});
+  C.push({g:['var(--acc)', 'var(--ctl)'], h:`<div class="k in">Este año</div><div class="big in" style="--d:1">${wrN(d.n)}<small>sesiones</small></div>
+    <div class="wgrid"><div class="in" style="--d:2"><b>${wrN(d.h, 1)}</b><span>horas pedaleando</span></div><div class="in" style="--d:3"><b>${wrN(d.km)}</b><span>km virtuales</span></div>
+    <div class="in" style="--d:4"><b>${wrN(d.kj)}</b><span>kcal quemadas (≈ ${Math.max(1, Math.round(d.kj / 1000))} pizzas)</span></div><div class="in" style="--d:5"><b>${wrN(d.tss)}</b><span>de TSS acumulado</span></div></div>
+    ${d.km >= 212 ? `<div class="p in" style="--d:6;margin-top:16px">De Salamanca a Madrid hay 212 km: los has hecho ${dec(d.km / 212, 1)} veces sin salir de casa.</div>` : ''}`});
+  if (d.gain >= 300) C.push({g:['var(--ctl)', 'var(--sky2)'], h:`<img class="brinco pop" src="mascota/puerto.webp" alt="" style="width:min(40vw,170px)"><div class="k in">Desnivel virtual</div><div class="big in" style="--d:1">${wrN(d.gain)}<small>m</small></div>
+    <div class="p in" style="--d:2">${d.gain >= 8849 ? `Eso es el Everest ${dec(d.gain / 8849, 1)} veces.` : `El ${Math.round(d.gain / 8849 * 100)} % de un Everest. El año que viene, entero.`}</div>`});
+  const mx = Math.max(...d.mh) || 1;
+  C.push({g:['var(--tsb)', 'var(--acc)'], h:`<div class="k in">Tu mejor mes</div><h2 class="in" style="--d:1">${new Date(d.y, d.bm, 1).toLocaleDateString('es-ES', {month:'long'}).replace(/^./, c => c.toUpperCase())}: ${dec(d.mh[d.bm], 1)} horas</h2>
+    <div class="mbars">${d.mh.map((h, i) => `<div><i class="${i === d.bm ? 'top' : ''}" style="height:${Math.max(3, h / mx * 100)}%;--i:${i}"></i><span>${MES[i][0].toUpperCase()}</span></div>`).join('')}</div>
+    <div class="p in" style="--d:3">Tu día: el <b>${DOWL[d.dow].toLowerCase()}</b>. Hora típica: las <b>${d.hour}:00</b>. ${d.hour >= 19 ? 'Rodillo de noche, como los valientes.' : d.hour < 10 ? 'Madrugador: antes de que el mundo se despierte.' : d.hour < 15 ? 'A mediodía, cuando se puede.' : 'De tarde, que es cuando apetece.'}</div>
+    <div class="p in" style="--d:4;margin-top:8px">${d.weeks} semanas con rodillo y una racha de <b>${d.streak}</b> seguidas.</div>`});
+  if (d.f0 && d.f1) C.push({g:['var(--acc)', 'var(--warnc)'], h:`<div class="k in">Tu motor</div>${fdp > 0 ? `<div class="big in" style="--d:1">+${wrN(fdp)}<small>W</small></div><div class="p in" style="--d:2">de FTP este año: de ${d.f0} a ${d.f1} W: un ${pct} % más. Ahora mueves ${dec(d.f1 / peso, 2)} W/kg.</div>`
+    : `<div class="big in" style="--d:1">${wrN(d.f1)}<small>W</small></div><div class="k in" style="--d:1;margin-top:4px">de FTP</div><div class="p in" style="--d:2">${fdp < 0 ? `Empezaste el año en ${d.f0} W. Hay margen para recuperarlo.` : 'Igual que al empezar el año. Mantener también es ganar.'} ${dec(d.f1 / peso, 2)} W/kg.</div>`}
+    <div class="row3 in" style="--d:3">${[[60, '1 min'], [300, '5 min'], [1200, '20 min']].map(([k, l]) => `<div><b>${d.best[k] || '--'}</b><span>mejor ${l}</span></div>`).join('')}</div>`});
+  if (d.hard) C.push({g:['var(--err)', 'var(--acc)'], h:`<img class="brinco pop" src="mascota/esfuerzo.webp" alt="" style="width:min(40vw,170px)"><div class="k in">El día que más sufriste</div><h2 class="in" style="--d:1">${esc(d.hard.name)}</h2>
+    <div class="p in" style="--d:2">${new Date(d.hard.date).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'})}: ${dur(d.hard.dur)}, TSS ${d.hard.tssP != null ? d.hard.tssP : d.hard.tss}${d.hard.avgHr ? ', pulso medio ' + d.hard.avgHr : ''}. Brinco aún se acuerda.</div>
+    <div class="p in" style="--d:3;margin-top:12px">Tu favorito: <b>${esc(d.fav.name)}</b>, ${d.fav.n} ${d.fav.n === 1 ? 'vez' : 'veces'}.</div>`});
+  if (d.prs || d.medals || d.ghosts || d.atk) C.push({g:['var(--warnc)', 'var(--ctl)'], h:`<div class="k in">Tus trofeos</div><h2 class="in" style="--d:1">No te has dejado ni una</h2>
+    <div class="wgrid">${[[d.prs, 'récords de potencia', '🏆'], [d.medals, 'medallas en rutas', '🥇'], [d.ghosts, 'fantasmas batidos', '👻'], [d.atk, 'ataques seguidos', '⚔️']].filter(x => x[0]).map(([v, l, e], i) => `<div class="in" style="--d:${i + 2}"><b>${e} ${wrN(v)}</b><span>${l}</span></div>`).join('')}</div>`});
+  C.push({g:['var(--hr)', 'var(--tsb)'], h:`<img class="brinco pop" src="mascota/${d.type[1]}.webp" alt=""><div class="k in">Brinco te ha calado</div><h2 class="in" style="--d:1">${d.type[0]}</h2><div class="p in" style="--d:2">${d.type[2]}</div>
+    ${d.ext.length ? `<div class="p in" style="--d:3;margin-top:12px">Y fuera del rodillo, ${d.ext.length} actividades más en Strava${d.extKm >= 1 ? ' (' + Math.round(d.extKm) + ' km)' : ''}.</div>` : ''}`});
+  C.push({g:['var(--acc)', 'var(--hr)'], h:`<img class="brinco pop" src="mascota/meta.webp" alt=""><div class="k in">${d.y}, cerrado</div><h2 class="in" style="--d:1">${d.n} sesiones, ${Math.round(d.h)} horas y un ${d.type[0].replace(/^El /, '')}</h2>
+    <div class="p in" style="--d:2">Guárdalo o compártelo. A por el ${d.y + 1}.</div>
+    <button class="btn acc block lg in" style="--d:3;margin-top:18px" onclick="event.stopPropagation();wrShare()">Compartir imagen</button>`});
+  return C;
+}
+function wrOpen(y){
+  const d = wrData(y || wrYear()); if (!d) return toast('Aún no hay sesiones de ese año');
+  WR.d = d; WR.cards = wrCards(d); WR.i = 0; S.wrSeen = d.y; saveS();
+  $('wrBars').innerHTML = WR.cards.map(() => '<i><b></b></i>').join('');
+  $('wrp').classList.add('on'); wrShow(); if ($('wrapBox')) $('wrapBox').innerHTML = wrBanner();
+}
+function wrClose(){ $('wrp').classList.remove('on'); }
+document.addEventListener('DOMContentLoaded', () => { const w = $('wrp'); if (w) w.addEventListener('click', wrTap); });
+function wrShow(){
+  const c = WR.cards[WR.i];
+  [...$('wrBars').children].forEach((b, i) => { b.className = i < WR.i ? 'done' : i === WR.i ? 'cur' : ''; });
+  const g = $('wrGlow'); g.style.setProperty('--g1', c.g[0]); g.style.setProperty('--g2', c.g[1]); g.style.setProperty('--gx', (15 + (WR.i * 37) % 70) + '%'); g.style.setProperty('--gy', (15 + (WR.i * 23) % 40) + '%');
+  $('wrCard').innerHTML = c.h;
+  $('wrHint').textContent = WR.i === 0 ? 'Toca a la derecha para avanzar, a la izquierda para volver' : '';
+  const t0 = performance.now(), els = [...$('wrCard').querySelectorAll('[data-to]')];
+  const step = t => { const k = Math.min(1, (t - t0 - 250) / 1300), e = k <= 0 ? 0 : 1 - Math.pow(1 - k, 3);
+    els.forEach(el => { const v = +el.dataset.to * e, dp = +el.dataset.dp; el.textContent = dp ? dec(v, dp) : Math.round(v).toLocaleString('es-ES'); });
+    if (k < 1) requestAnimationFrame(step); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) els.forEach(el => { el.textContent = +el.dataset.dp ? dec(+el.dataset.to, +el.dataset.dp) : Math.round(+el.dataset.to).toLocaleString('es-ES'); });
+  else requestAnimationFrame(step);
+}
+function wrTap(e){
+  if (e.target.closest('button')) return;
+  const right = e.clientX > innerWidth * .33;
+  if (right){ if (WR.i < WR.cards.length - 1){ WR.i++; wrShow(); } else wrClose(); }
+  else if (WR.i > 0){ WR.i--; wrShow(); }
+}
+function wrBanner(){
+  if (!wrSeason()) return '';
+  const y = wrYear(), n = ACTS.filter(a => new Date(a.date).getFullYear() === y).length; if (n < 3) return '';
+  return `<div class="wrapban" onclick="wrOpen(${y})"><img src="mascota/logro.webp" alt=""><div style="flex:1;min-width:0"><b>Tu ${y} en Umbral ✨</b><div class="small mut">${S.wrSeen === y ? 'Vuelve a verlo o compártelo' : 'Brinco te ha preparado el resumen del año'}</div></div><span style="font-size:22px">›</span></div>`;
+}
+const wrImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+async function wrShare(){
+  const d = WR.d; if (!d) return;
+  try{ await Promise.all([document.fonts.load('700 100px "Barlow Condensed"'), document.fonts.load('700 40px Barlow')]); }catch(e){}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  // póster fijo en oscuro (la imagen no sigue el tema)
+  x.fillStyle = '#14181f'; x.fillRect(0, 0, W, H);
+  const glow = (cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(20,24,31,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+  glow(180, 300, 700, 'rgba(255,122,26,.45)'); glow(950, 1650, 750, 'rgba(90,165,255,.35)');
+  const img = await wrImg('mascota/' + d.type[1] + '.webp') || await wrImg('mascota/logro.webp');
+  if (img){ const iw = 470, ih = img.height / img.width * iw; x.drawImage(img, W - iw - 40, 120, iw, ih); }
+  x.fillStyle = '#a0a8b8'; x.font = '700 40px Barlow, sans-serif'; x.fillText('UMBRAL WRAPPED', 80, 180);
+  x.fillStyle = '#f1f3f6'; x.font = '700 170px "Barlow Condensed", sans-serif'; x.fillText(String(d.y), 72, 360);
+  x.font = '700 58px Barlow, sans-serif'; x.fillText(d.type[0], 80, 470);
+  const st = [[d.n, 'sesiones'], [Math.round(d.h), 'horas'], [Math.round(d.km).toLocaleString('es-ES'), 'km virtuales'], [Math.round(d.gain).toLocaleString('es-ES'), 'm de desnivel'],
+    [(d.f1 - d.f0 > 0 ? '+' : '') + (d.f1 - d.f0) + ' W', 'de FTP (' + d.f1 + ' W)'], [d.best[1200] ? d.best[1200] + ' W' : '--', 'mejor 20 min'], [d.prs, 'récords'], [d.streak, 'semanas seguidas']];
+  st.forEach(([v, l], i) => { const cx = 80 + (i % 2) * 480, cy = 760 + Math.floor(i / 2) * 250;
+    x.fillStyle = i === 0 ? '#ff7a1a' : '#f1f3f6'; x.font = '700 140px "Barlow Condensed", sans-serif'; x.fillText(String(v), cx, cy);
+    x.fillStyle = '#a0a8b8'; x.font = '500 40px Barlow, sans-serif'; x.fillText(l, cx + 4, cy + 56); });
+  x.fillStyle = '#ff7a1a'; x.fillRect(80, 1790, 120, 8); x.fillStyle = '#a0a8b8'; x.font = '500 36px Barlow, sans-serif'; x.fillText('Entrenado con Umbral y Brinco 🐸', 80, 1860);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); const f = new File([blob], `umbral-${d.y}.png`, {type:'image/png'});
+  try{ if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'Mi ' + d.y + ' en Umbral'}); return; } }catch(e){ if (e.name === 'AbortError') return; }
+  downloadBlob(blob, f.name); toast('Imagen guardada');
+}
 // ================= v0.35: ÓRDENES DE VOZ =================
 const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const VC = {rec:null, on:false, want:false, endAsk:0};
@@ -4269,6 +4431,7 @@ function renderHome(){
       <button class="btn acc block lg" onclick="show('sLib');libTab('planes')">Ver planes</button></div></div>`;
   }
   $('heroBox').innerHTML = hero;
+  $('wrapBox').innerHTML = wrBanner();
   $('quickBox').innerHTML = `
     <button onclick="show('sLib');libTab('workouts')">${ICON.list}<span>Elegir workout<small>${allWorkouts().length} sesiones</small></span></button>
     <button onclick="freeSheet()">${ICON.wave}<span>Rodar libre<small>Por pendiente o por pulso</small></span></button>`;
@@ -5122,7 +5285,7 @@ function progCard(){
     <div class="small mut" style="margin-top:4px">Los meses sin esfuerzos largos no tienen punto: no es que hayas bajado.</div></div>`;
 }
 function anaLogros(){
-  const top = retosCard(false) + funCard() + badgeCard();
+  const wy = wrYear(), top = (ACTS.some(a => new Date(a.date).getFullYear() === wy) ? `<button class="btn block" style="margin-bottom:12px" onclick="wrOpen(${wy})">✨ Tu ${wy} en Umbral</button>` : '') + retosCard(false) + funCard() + badgeCard();
   const all = allTimeBest(null);
   const six = {}; ACTS.filter(a => a.date > now() - 182 * DAY && !a.noPR).forEach(a => BEST_D.forEach(d => { const v = a.best && a.best[d]; if (v && (!six[d] || v > six[d].w)) six[d] = {w:v, date:a.date}; }));
   if (!Object.keys(all).length){ $('anaBox').innerHTML = top + '<div class="empty">Aquí aparecerán tus récords de potencia cuando hagas sesiones.</div>'; return; }
@@ -5415,5 +5578,6 @@ async function renderStore(){
 // Pide al navegador que no borre los datos de la app por falta de espacio
 try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
 </script>
+<div class="wrp" id="wrp"><div class="glow" id="wrGlow"></div><div class="bars" id="wrBars"></div><button class="x" onclick="wrClose()" aria-label="Cerrar">✕</button><div class="wc" id="wrCard"></div><div class="hint" id="wrHint"></div></div>
 </body>
 </html>
