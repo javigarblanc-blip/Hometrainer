@@ -612,7 +612,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.33.4';
+const VER = '0.34.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -761,9 +761,19 @@ const WU = (m = 10) => [R(m, .45, .75, 'Calentamiento')];
 const WU2 = () => [R(10, .45, .75, 'Calentamiento'), ...rep(2, [M(1, 1.0, 'Activación'), M(1, .5, 'Suave')]), M(2, .55, 'Suave')];
 const WU3 = () => [R(7, .45, .75, 'Calentamiento'), ...rep(2, [M(1, 1.0, 'Activación'), M(1, .5, 'Suave')]), M(1, .55, 'Suave')];
 const CD = (m = 6) => [R(m, .55, .4, 'Vuelta a la calma')];
+// v0.34: bloque por pulso. h = fracción de la FC umbral; p = vatios de partida (y los que usa si cambias a ERG)
+const MH = (min, h, p, n) => ({d:Math.round(min*60), p, h, n});
 const series = (k, onMin, onP, offMin, offP, n) => rep(k, [M(onMin, onP, n), M(offMin, offP, 'Recupera')]);
-const TIPOS = ['Recuperación', 'Resistencia', 'Tempo', 'Sweet Spot', 'Umbral', 'VO2max', 'Anaeróbico', 'Fuerza', 'Test'];
+const TIPOS = ['Recuperación', 'Resistencia', 'Por pulso', 'Tempo', 'Sweet Spot', 'Umbral', 'VO2max', 'Anaeróbico', 'Fuerza', 'Test'];
 const BASE_WK = [
+  {id:'pulso_rec30', name:'Recuperación por pulso 30', tipo:'Por pulso', modo:'hr', desc:'Muy suave mandando el pulso: el rodillo baja los vatios si las pulsaciones suben. Para el día después de algo duro.',
+    segs:[R(5,.4,.55,'Calentamiento'), MH(22,.76,.5,'Z1 por pulso'), R(3,.5,.4,'Vuelta a la calma')]},
+  {id:'pulso_z2_40', name:"Fondo Z2 por pulso 40'", tipo:'Por pulso', modo:'hr', desc:'Base aeróbica de verdad: el rodillo ajusta los vatios para dejarte en el centro de tu Z2 de pulso. Si vienes cansado o hace calor, baja solo.',
+    segs:[R(5,.45,.62,'Calentamiento'), MH(32,.85,.65,'Z2 por pulso'), R(3,.6,.45,'Vuelta a la calma')]},
+  {id:'pulso_z2_45', name:"Fondo Z2 por pulso 45'", tipo:'Por pulso', modo:'hr', desc:'Como el de 40, con un poco más de bloque. La sesión que mejor dice cómo va tu fondo: mira los vatios a ese pulso semana a semana.',
+    segs:[R(6,.45,.62,'Calentamiento'), MH(35,.85,.65,'Z2 por pulso'), R(4,.6,.45,'Vuelta a la calma')]},
+  {id:'pulso_tempo_45', name:"Tempo por pulso 2×14", tipo:'Por pulso', modo:'hr', desc:'Dos bloques de tempo mandando el pulso (Z3 de tu FC umbral). Sin pasarte aunque el día no acompañe.',
+    segs:[...WU(8), MH(14,.915,.78,'Tempo por pulso'), M(4,.55,'Recupera'), MH(14,.915,.78,'Tempo por pulso'), ...CD(5)]},
   {id:'rec30', name:'Recuperación 30', tipo:'Recuperación', desc:'Rodaje muy suave para soltar piernas.',
     segs:[R(5,.4,.55,'Calentamiento'), M(20,.55,'Suave'), R(5,.5,.4,'Vuelta a la calma')]},
   {id:'rec45', name:'Recuperación activa 45', tipo:'Recuperación', desc:'Suave con tres activaciones cortas para no dejar las piernas dormidas.',
@@ -1039,7 +1049,7 @@ function afinaCard(curW){
       <div><span>W/kg</span><b style="color:var(--ok)">${dec(wkg, 2)}</b>${wkg0 ? `<span class="small mut">al empezar ${dec(wkg0, 2)}</span>` : ''}</div></div>
     ${chart}
     <div class="row" style="gap:8px;margin-top:8px"><input type="number" id="afPeso" inputmode="decimal" step="0.1" placeholder="Peso de hoy (kg)" style="flex:1"><button class="btn sm acc" onclick="logPeso($('afPeso').value)">Apuntar</button></div>
-    ${(() => { const L = ACTS.filter(x => x.dec != null).slice(-5); return L.length >= 2 ? `<div class="small" style="margin-top:10px">Desacople aeróbico de tus últimos rodajes regulares: ${L.map(x => `<b style="color:${x.dec < 5 ? 'var(--ok)' : x.dec < 8 ? 'var(--warnc)' : 'var(--err)'}">${dec(x.dec)} %</b>`).join(' → ')}. Si baja, tu fondo mejora.</div>` : ''; })()}
+    ${(() => { const L = ACTS.filter(x => x.dec && x.dec.pct != null).slice(-5).map(x => ({dec:x.dec.pct})); return L.length >= 2 ? `<div class="small" style="margin-top:10px">Desacople aeróbico de tus últimos rodajes regulares: ${L.map(x => `<b style="color:${x.dec < 5 ? 'var(--ok)' : x.dec < 8 ? 'var(--warnc)' : 'var(--err)'}">${dec(x.dec)} %</b>`).join(' → ')}. Si baja, tu fondo mejora.</div>` : ''; })()}
     <div class="small mut" style="margin-top:6px">Pésate siempre igual, mejor por la mañana. Con menos kilos y el mismo FTP subes más rápido: es lo que mide el W/kg.</div></div>`;
 }
 // Versión de 45' de cada workout largo (para adaptar cualquier plan)
@@ -1866,7 +1876,7 @@ function coachContext(focusActId){
   } else L.push('PLAN ACTIVO: ninguno.');
   L.push('ACTIVIDADES ÚLTIMOS 21 DÍAS:');
   const since = now() - 21 * DAY;
-  ACTS.filter(a => a.date >= since).forEach(a => L.push(`- ${dkey(a.date)} rodillo "${a.name}" ${dur(a.dur)} TSS ${a.tss} NP ${a.np} W IF ${dec(a.ifv, 2)}${a.avgHr ? ' FC media ' + a.avgHr + ' máx ' + a.maxHr : ''}${a.rpe ? ' RPE ' + a.rpe + '/10' : ''}${actDec(a) ? ' deriva del pulso ' + dec(actDec(a).pct) + ' %' : ''}${a.note ? ' nota: "' + a.note + '"' : ''}`));
+  ACTS.filter(a => a.date >= since).forEach(a => L.push(`- ${dkey(a.date)} rodillo "${a.name}" ${dur(a.dur)} TSS ${a.tss} NP ${a.np} W IF ${dec(a.ifv, 2)}${a.avgHr ? ' FC media ' + a.avgHr + ' máx ' + a.maxHr : ''}${a.rpe ? ' RPE ' + a.rpe + '/10' : ''}${a.hrc ? ' por pulso: ' + a.hrc.wn + ' W a ' + a.hrc.lpm + ' lpm' : ''}${actDec(a) ? ' deriva del pulso ' + dec(actDec(a).pct) + ' %' : ''}${a.note ? ' nota: "' + a.note + '"' : ''}`));
   EXT.filter(e => e.date >= since).forEach(e => L.push(`- ${dkey(e.date)} Strava ${SPORT(e.sport)} "${e.name}" ${dur(e.dur)}${e.dist ? ' ' + dec(e.dist / 1000) + ' km' : ''} TSS≈${e.tss} (${e.how})${e.hr ? ' FC media ' + Math.round(e.hr) : ''}`));
   const best = allTimeBest(null); const bl = [5, 60, 300, 1200].filter(d => best[d]).map(d => `${BEST_L[d]} ${best[d].w} W`);
   if (bl.length) L.push(`MEJORES POTENCIAS: ${bl.join(', ')}.`);
@@ -2345,16 +2355,16 @@ function buzz(p){ if (+S.sound && navigator.vibrate) try{ navigator.vibrate(p); 
 // ================= PLAYER =================
 const P = {on:false};
 function newRec(){ return {t:[], p:[], hr:[], c:[], s:[], wt:[], rd:[]}; }
-function startSession(wk, sessKey, route){
+function startSession(wk, sessKey, route, opts){
   if (!trainerOn()){
-    window._pendingStart = [wk, sessKey, route];
+    window._pendingStart = [wk, sessKey, route, opts];
     openSheet(`<h2>Conecta el rodillo</h2><p class="mut">Pedalea un poco para despertarlo y pulsa conectar.</p>
       <button class="btn acc block" onclick="closeSheet();connectTrainer().then(()=>{ if(trainerOn()) startSession(..._pendingStart) })">Conectar rodillo</button>`);
     return;
   }
   closeSheet(); audioInit();
   Object.assign(P, {
-    on:true, wk, route:route || null, mult:(S.todayMult && S.todayMult.date === today() && wk) ? S.todayMult.mult : 1, free:!wk && !route, sessKey:sessKey || null, mode: wk ? (wk.modo || 'erg') : 'grade', rDist:0, vSpd:0, gain:0, diff:ROUTE_DIFF, gSent:null, gAt:0, grade:0, ergW: Math.round(S.ftp * .6 / 5) * 5,
+    on:true, wk, route:route || null, mult:(S.todayMult && S.todayMult.date === today() && wk) ? S.todayMult.mult : 1, free:!wk && !route, sessKey:sessKey || null, mode: wk ? (wk.modo || 'erg') : (opts && opts.hr ? 'hr' : 'grade'), hrT:opts && opts.hr || 0, hrOff:0, hrW:0, hrKey:null, hrSince:0, hrAdjWt:0, hrRdy:false, hrMem:{}, hrBad:0, rDist:0, vSpd:0, gain:0, diff:ROUTE_DIFF, gSent:null, gAt:0, grade:0, ergW: Math.round(S.ftp * .6 / 5) * 5,
     wt:0, segI:0, lastSegI:0, running:false, auto:true, manual:false, zero:0,
     start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, brRamp:0, lastSent:null, lastChart:0, p3:[],
     w0:wPrime(), wbal:wPrime(), wLow:0, cutAt:0, origTotal:0, rescN:0, resc:null, edits:0, np4:0, npN:0, ghost:route && ROUTE_GHOST && !VU_RUN ? ghostOf(route.id) : null, gSide:null, brGh:0,
@@ -2367,7 +2377,7 @@ function startSession(wk, sessKey, route){
   VU_RUN = null; vsLoad(wk); FROG.st = ''; FROG.until = 0;
   $('pName').textContent = wk ? wk.name : route ? route.name : 'Rodar libre';
   $('pSub').className = 'small mut'; $('pIntBox').classList.remove('rt'); $('pTgt').classList.remove('t2');
-  $('pSub').textContent = wk ? (wk.test === 'rampa' ? 'Test · hasta agotarte' : dur(P.total) + ' con FTP de ' + S.ftp + ' W') : route ? kmTxt(route.dist) + ', +' + route.gain + ' m' + (P.diff !== 1 ? ', dificultad ' + Math.round(P.diff * 100) + ' %' : '') : 'Controla tú la resistencia';
+  $('pSub').textContent = wk ? (wk.test === 'rampa' ? 'Test · hasta agotarte' : dur(P.total) + ' con FTP de ' + S.ftp + ' W' + (P.mode === 'hr' ? ' y FC umbral de ' + S.lthr : '')) : route ? kmTxt(route.dist) + ', +' + route.gain + ' m' + (P.diff !== 1 ? ', dificultad ' + Math.round(P.diff * 100) + ' %' : '') : P.mode === 'hr' ? 'Por pulso: el rodillo pone los vatios' : 'Controla tú la resistencia';
   $('player').classList.add('on');
   if (S.fullscreen !== 0 && document.fullscreenEnabled && !document.fullscreenElement && !matchMedia('(display-mode: standalone)').matches){ try{ document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(() => {}); }catch(e){} }
   renderCtl(); renderPlayerWarn();
@@ -2434,6 +2444,7 @@ function brSay(txt, pose, o = {}){
 function brSeg(){
   const segs = P.wk.segs, i = P.segI, s = segs[i], r = segInt(s) * P.mult, w = segW(s, s.d / 2, P.mult);
   if (P.wk.test === 'rampa'){ if (i > 1 && i % 5 === 0) brSay('¡Escalón ' + i + '! Sigue, sigue…', null, {nov:1}); return; }
+  if (P.mode === 'hr' && s.h){ brSay(`${fmtD(s.d)} a ${segHr(s)} lpm. Yo muevo los vatios; tú pedalea suelto y respira.`, null, {nov:1}); return; }
   const hard = segs.map((x, k) => segInt(x) >= .88 ? k : -1).filter(k => k >= 0);
   let k;
   if (hard.length > 1 && i === hard[hard.length - 1]) k = 'last';
@@ -2524,6 +2535,7 @@ function vozSeg(){
   if (!vozMode() || !P.wk) return;
   const segs = P.wk.segs, i = P.segI, s = segs[i], prev = segs[i - 1], r = segInt(s) * P.mult, w = segW(s, s.d / 2, P.mult);
   if (P.wk.test === 'rampa'){ say(w + ' vatios', 2); return; }
+  if (P.mode === 'hr' && s.h){ say((s.d >= 60 ? fmtD(s.d) + ' ' : '') + 'a ' + segHr(s) + ' lpm', 2); return; }
   const hardIdx = segs.map((x, k) => segInt(x) >= .88 ? k : -1).filter(k => k >= 0), last = hardIdx.length > 1 && i === hardIdx[hardIdx.length - 1];
   const long = s.d >= 60, dt = fmtD(s.d);
   let t = '';
@@ -2671,7 +2683,7 @@ function adaptInfo(){
   let tsb = 0; try{ const ls = loadSeries(60); tsb = ls[ls.length - 1].tsb; }catch(e){}
   if (tsb <= -30){ why.push('llevas mucha fatiga acumulada (frescura ' + Math.round(tsb) + ')'); sc += 2; } else if (tsb <= -22){ why.push('vas bastante cargado (frescura ' + Math.round(tsb) + ')'); sc += 1; }
   const rec3 = ACTS.filter(a => a.date >= now() - 3 * DAY && !String(a.wkId || '').startsWith('strava'));
-  const dc = rec3.find(a => a.dec != null && a.dec > 8); if (dc){ why.push(`en tu rodaje del ${fdm(new Date(dc.date))} el pulso se despegó un ${dec(dc.dec)} % de los vatios`); sc += 1; }
+  const dc = rec3.find(a => a.dec && a.dec.pct > 8); if (dc){ why.push(`en tu rodaje del ${fdm(new Date(dc.date))} el pulso se despegó un ${dec(dc.dec.pct)} % de los vatios`); sc += 1; }
   const hardR = rec3.filter(a => a.rpe >= 9 && a.date >= now() - 2 * DAY)[0]; if (hardR){ why.push(`tu última sesión fue muy dura (esfuerzo ${hardR.rpe}/10)`); sc += 1; }
   const yk = dkey(now() - DAY), yHard = ACTS.find(a => dkey(a.date) === yk && a.ifv >= .85 && a.dur >= 1200); if (yHard){ why.push('ayer ya hiciste una sesión dura'); sc += 1; }
   if (sc < 1) return null;
@@ -2866,11 +2878,12 @@ function curSeg(){
   return P.wk.segs[P.segI];
 }
 function target(){
+  if (hrEnsure()) return P.hrW;
   if (P.free) return P.ergW;
   const seg = curSeg(); return segW(seg, P.wt - P.starts[P.segI], P.mult);
 }
 function applyTarget(force){
-  if (P.mode !== 'erg') return;
+  if (P.mode === 'grade' || P.route) return;
   if (P.resc && !force) return;
   P.resc = null;
   const w = target(), ws = Math.round(w * pmRatio());
@@ -2878,6 +2891,78 @@ function applyTarget(force){
     if (P.lastSent == null || Math.abs(w - P.lastSent) > Math.max(10, P.lastSent * .08)) P.sentAt = now();
     P.lastSent = w; P.lastWs = ws; sendERG(ws);
   }
+}
+// ================= v0.34: MODO PULSO =================
+// El rodillo va en ERG y Umbral mueve los vatios cada 10 s para dejar el pulso en el objetivo.
+const r5 = w => Math.round(w / 5) * 5;
+function segHr(seg){ return seg && seg.h ? Math.round(S.lthr * seg.h) + (P.hrOff || 0) : 0; }
+function hrTgt(){
+  if (P.mode !== 'hr' || P.route || !P.on) return 0;
+  if (P.free) return P.hrT || 0;
+  return P.wk ? segHr(curSeg()) : 0;
+}
+// vatios que sueles mover a un pulso dado, por tus sesiones anteriores por pulso
+function hrRef(t){
+  const L = ACTS.filter(a => a.hrc && Math.abs(a.hrc.lpm - t) <= 8).sort((a, b) => b.date - a.date).slice(0, 4);
+  if (!L.length) return null;
+  return Math.round(avgF(L.map(a => a.hrc.wn * (t - 60) / (a.hrc.lpm - 60))));
+}
+function hrGuess(t){ const r = hrRef(t); if (r) return r; const f = Math.max(.45, Math.min(.9, .65 + (t / S.lthr - .85) * 2)); return S.ftp * f; }
+const HR_MIN = () => r5(S.ftp * .4), HR_MAX = () => r5(S.ftp * .95);
+function hrEnsure(){
+  const t = hrTgt(); if (!t) return 0;
+  const key = P.free ? 'f' : 's' + P.segI;
+  if (P.hrKey !== key){
+    P.hrKey = key; P.hrSince = P.wt; P.hrAdjWt = P.wt;
+    const seg = P.wk ? curSeg() : null, mem = P.hrMem[seg ? seg.h : 'f'];
+    const w0 = mem || (seg ? segW(seg, 0, 1) : (pw3() > 40 ? pw3() : hrGuess(t)));
+    P.hrW = Math.max(HR_MIN(), Math.min(HR_MAX(), r5(w0)));
+  }
+  return t;
+}
+// segundos que faltan para que mande el pulso (el pulso va con 1-2 minutos de retraso)
+function hrWait(){ const el = P.wt - P.hrSince; return P.free ? Math.max(300 - P.wt, 60 - el, 0) : Math.max(90 - el, 0); }
+function hrTick(){
+  const t = hrEnsure(); P.hrRdy = false;
+  if (!t || !P.running) return;
+  if (hrWait() > 0) return;
+  if (!curHR()) return;                    // sin pulso: se queda en los últimos vatios
+  P.hrRdy = true;
+  if (P.wt - P.hrAdjWt < 10) return;
+  P.hrAdjWt = P.wt;
+  const h = P.rec.hr, n = h.length, nz = a => a.filter(x => x > 40);
+  const a10 = avgF(nz(h.slice(-10))), a30 = avgF(nz(h.slice(Math.max(0, n - 35), Math.max(0, n - 25))));
+  if (!a10) return;
+  const slope = a30 ? a10 - a30 : 0, pred = a10 + slope * 1.5, e = t - pred;
+  let step = 0;
+  if (a10 > t + 8) step = -15;
+  else if (e > 2) step = Math.min(6, Math.max(2, Math.round(e * .8)));
+  else if (e < -2) step = Math.max(-10, Math.min(-2, Math.round(e)));
+  if (step){ P.hrW = Math.max(HR_MIN(), Math.min(HR_MAX(), P.hrW + step)); applyTarget(false); }
+  const seg = P.wk ? curSeg() : null; P.hrMem[seg ? seg.h : 'f'] = P.hrW;
+  // a los 10 minutos mandando el pulso: ¿hoy va bien o mal?
+  if (!P.hrBad && P.wt - P.hrSince >= (P.free ? 600 : 690)){
+    P.hrBad = 1; const ref = hrRef(t);
+    if (ref && P.hrW < ref * .88) brSay(`Hoy para ${t} lpm te pongo ${P.hrW} W y otras veces movías ${ref}. El cuerpo no va fino: suave y a casa.`, 'bebe', {key:1});
+    else if (ref && P.hrW > ref * 1.05) brSay(`¡Ojo! A ${t} lpm hoy mueves ${P.hrW} W, más que otras veces (${ref}). Tu fondo sube.`, null, {key:1});
+  }
+}
+function hrState(){
+  const t = hrTgt(), hr = curHR();
+  if (!hr) return 'Sin pulso: me quedo en ' + P.hrW + ' W. Revisa el pulsómetro';
+  const w = hrWait();
+  if (w > 0) return (P.free && P.wt < 300 ? 'Calentando' : 'Ajustando') + ': el pulso manda en ' + clock(w) + ' · ' + P.hrW + ' W';
+  const d = hr - t;
+  return `${P.hrW} W para ${t} lpm · ${Math.abs(d) <= 3 ? 'en el objetivo' : (d > 0 ? '+' : '−') + Math.abs(d) + ' lpm'}`;
+}
+// Resumen de la parte por pulso de una sesión: vatios medios a ese pulso
+function hrcOf(rec){
+  if (!rec.ht) return null;
+  const cnt = {}; const P_ = [], H_ = [];
+  rec.ht.forEach((t, i) => { const hr = rec.hr[i], p = rec.p[i]; if (t > 0 && hr > 40 && p > 0 && Math.abs(hr - t) <= 6){ P_.push(p); H_.push(hr); cnt[t] = (cnt[t] || 0) + 1; } });
+  if (P_.length < 300) return null;
+  const lpm = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], w = Math.round(avgF(P_)), hr = Math.round(avgF(H_));
+  return {lpm, w, hr, n:P_.length, wn:Math.round(w * (lpm - 60) / Math.max(20, hr - 60))};
 }
 // Espiral del ERG: si la potencia se hunde (cadencia baja), el rodillo frena cada vez más.
 // Se quita la resistencia unos segundos (pendiente 0 %) y se vuelve a los vatios.
@@ -2887,7 +2972,7 @@ function ergGuard(pw){
     if (now() >= P.resc.until){ P.resc = null; P.rescEnd = now(); P.lastSent = null; applyTarget(true); P.sentAt = now(); renderCtl(); }
     return;
   }
-  if (S.ergGuard === 0 || P.mode !== 'erg' || !P.running || P.route || (P.wk && P.wk.test === 'rampa')){ P.lowN = 0; return; }
+  if (S.ergGuard === 0 || P.mode === 'grade' || !P.running || P.route || (P.wk && P.wk.test === 'rampa')){ P.lowN = 0; return; }
   const tgt = target();
   if (tgt < S.ftp * .5 || now() - (P.sentAt || 0) < 10000 || now() - (P.rescEnd || 0) < 15000){ P.lowN = 0; return; }
   P.lowN = pw < tgt * .65 ? (P.lowN || 0) + 1 : 0;
@@ -2919,6 +3004,7 @@ function tick(){
     }
     r.t.push(Math.round((now() - P.start) / 1000));
     r.p.push(Math.round(pw)); r.hr.push(curHR()); r.c.push(Math.round(curCad())); r.s.push(Math.round(vs * 10)); r.wt.push(P.wt); if (P.wk){ curSeg(); (r.si = r.si || []).push(P.segI); }
+    if (r.ht || P.hrRdy){ if (!r.ht) r.ht = Array(r.p.length - 1).fill(0); r.ht.push(P.hrRdy ? hrTgt() : 0); }
     P.dist += vs / 3.6;
     P.wt++;
     P.wbal = Math.min(P.w0, wStep(P.wbal, pw, cpOf(S.ftp), P.w0));
@@ -2939,7 +3025,7 @@ function tick(){
   P.p3.push(pw); if (P.p3.length > 3) P.p3.shift();
   pmTrack(); simTune();
   ergGuard(pw);
-  if (P.route) routeGradeSend(false); else applyTarget(false);
+  if (P.route) routeGradeSend(false); else { hrTick(); applyTarget(false); }
   render();
 }
 function render(){
@@ -2963,30 +3049,31 @@ function render(){
   else if (P.route && P.pace) st = 'Brinco: ' + paceAt(P.pace, P.rDist) + ' W';
   else if (P.route && P.diff !== 1) st = 'Dificultad al ' + Math.round(P.diff * 100) + ' %';
   else if (P.mode === 'grade' && P.wk) st = 'Modo pendiente, ' + dec(P.grade) + ' %';
+  else if (hrTgt() && trainerOn()) st = hrState();
   else if (P.wk && P.mult !== 1) st = 'Intensidad al ' + Math.round(P.mult * 100) + ' %';
   else if (P.mode === 'erg' && tgt && pw > 0) { const dlt = pw - tgt; st = Math.abs(dlt) <= 5 ? 'En el objetivo' : (dlt > 0 ? '+' : '') + dlt + ' W del objetivo'; }
   $('pState').textContent = st;
-  $('pState').style.color = P.atk && P.atk.cur ? (P.atk.cur.n && P.atk.cur.sum / P.atk.cur.n >= P.atk.cur.w * .92 ? 'var(--ok)' : 'var(--warnc)') : /^Brinco: .*clavado/.test(st) ? 'var(--ok)' : /^Brinco: .* [+−]\d/.test(st) ? 'var(--warnc)' : '';
+  $('pState').style.color = hrTgt() && P.hrRdy && Math.abs(curHR() - hrTgt()) <= 3 ? 'var(--ok)' : P.atk && P.atk.cur ? (P.atk.cur.n && P.atk.cur.sum / P.atk.cur.n >= P.atk.cur.w * .92 ? 'var(--ok)' : 'var(--warnc)') : /^Brinco: .*clavado/.test(st) ? 'var(--ok)' : /^Brinco: .* [+−]\d/.test(st) ? 'var(--warnc)' : '';
   const nxEl = $('pNext'); let soon = false;
   if (P.route) renderRoute();
   else if (P.wk){
     const seg = curSeg(), el = P.wt - P.starts[P.segI], left = seg.d - el;
     $('pIntName').textContent = `${seg.n}, ${P.segI + 1} de ${P.wk.segs.length}`;
     $('pIntT').textContent = clock(left);
-    $('pTgtLab').textContent = P.mode === 'erg' ? 'Objetivo' : 'Guía';
-    $('pTgt').textContent = tgt + ' W';
+    $('pTgtLab').textContent = hrTgt() ? 'Pulso' : P.mode === 'grade' ? 'Guía' : 'Objetivo';
+    $('pTgt').textContent = hrTgt() ? hrTgt() + ' lpm' : tgt + ' W';
     $('pIntProg').style.width = (el / seg.d * 100) + '%';
     { const b = $('pIntBox'); b.style.setProperty('--ip', (el / seg.d * 100).toFixed(1) + '%'); b.style.setProperty('--ic', ZH[zone(segInt(seg) * P.mult)] || 'var(--acc)'); b.classList.toggle('end', left <= 10 && P.running); }
     $('pProg').style.width = (P.wt / P.total * 100) + '%';
     const nx = P.wk.segs[P.segI + 1];
-    const nw = nx ? segW(nx, 0, P.mult) + (nx.p0 != null ? '-' + segW(nx, nx.d, P.mult) : '') : '';
+    const nw = !nx ? '' : P.mode === 'hr' && nx.h ? segHr(nx) + ' lpm' : segW(nx, 0, P.mult) + (nx.p0 != null ? '-' + segW(nx, nx.d, P.mult) : '') + ' W';
     soon = !!nx && left <= 10 && P.running && P.wk.test !== 'rampa';
-    nxEl.textContent = !nx ? 'Último intervalo' : soon ? `En ${left} s → ${nw} W · ${nx.n}` : `Después: ${nx.n}, ${clock(nx.d)} a ${nw} W`;
+    nxEl.textContent = !nx ? 'Último intervalo' : soon ? `En ${left} s → ${nw} · ${nx.n}` : `Después: ${nx.n}, ${clock(nx.d)} a ${nw}`;
   } else {
     $('pIntName').textContent = 'Distancia';
     $('pIntT').textContent = dec(P.dist / 1000) + ' km';
-    $('pTgtLab').textContent = P.mode === 'erg' ? 'Vatios' : 'Pendiente';
-    $('pTgt').textContent = P.mode === 'erg' ? P.ergW + ' W' : dec(P.grade) + ' %';
+    $('pTgtLab').textContent = P.mode === 'hr' ? 'Pulso' : P.mode === 'erg' ? 'Vatios' : 'Pendiente';
+    $('pTgt').textContent = P.mode === 'hr' ? P.hrT + ' lpm' : P.mode === 'erg' ? P.ergW + ' W' : dec(P.grade) + ' %';
     $('pIntProg').style.width = '0'; $('pProg').style.width = '0'; $('pIntBox').style.setProperty('--ip', '0%'); $('pIntBox').classList.remove('end');
     nxEl.textContent = '';
   }
@@ -3031,11 +3118,12 @@ function renderCtl(){
   const b = [];
   b.push(`<button class="btn" onclick="togglePause()">${P.manual ? ICON.resume : ICON.pause}${P.manual ? 'Seguir' : 'Pausa'}</button>`);
   if (P.wk) b.push(`<button class="btn" onclick="skipSeg()">${ICON.skip}Saltar</button>`);
-  const [lm, lp] = P.mode === 'grade' ? ['−0,5 %', '+0,5 %'] : P.wk ? ['−5 %', '+5 %'] : ['−10 W', '+10 W'];
+  const [lm, lp] = P.mode === 'grade' ? ['−0,5 %', '+0,5 %'] : P.mode === 'hr' ? ['−2 lpm', '+2 lpm'] : P.wk ? ['−5 %', '+5 %'] : ['−10 W', '+10 W'];
   b.push(`<button class="btn" onclick="adj(-1)">${ICON.minus}${lm}</button>`, `<button class="btn" onclick="adj(1)">${ICON.plus}${lp}</button>`);
-  if (!P.wk) b.push(`<button class="btn" onclick="adj(0)">${ICON.reset}${P.mode === 'erg' ? 'Reset' : 'Llano'}</button>`);
+  if (!P.wk) b.push(`<button class="btn" onclick="adj(0)">${ICON.reset}${P.mode === 'grade' ? 'Llano' : 'Reset'}</button>`);
   if (P.wk && P.wk.test !== 'rampa') b.push(`<button class="btn half" onclick="segLen(-1)">${ICON.minus}1' este bloque</button>`, `<button class="btn half" onclick="segLen(1)">${ICON.plus}1' este bloque</button>`);
-  b.push(`<button class="btn full" onclick="toggleMode()"><span>Modo <b style="color:var(--acc)">${P.mode === 'erg' ? 'ERG' : 'pendiente'}</b><span class="mut">: ${P.mode === 'erg' ? 'el rodillo fija los vatios' : 'tú controlas el esfuerzo'}. Toca para cambiar</span></span></button>`);
+  const mt = {erg:['ERG', 'el rodillo fija los vatios'], grade:['pendiente', 'tú controlas el esfuerzo'], hr:['pulso', 'el rodillo ajusta los vatios a tu pulso']}[P.mode];
+  b.push(`<button class="btn full" onclick="toggleMode()"><span>Modo <b style="color:var(--acc)">${mt[0]}</b><span class="mut">: ${mt[1]}. Toca para cambiar</span></span></button>`);
   $('pCtl').innerHTML = b.join('');
 }
 function togglePause(){
@@ -3068,6 +3156,11 @@ function adj(dir){
   if (P.route && dir && !S.diffTip){ S.diffTip = 1; saveS(); setTimeout(() => toast('Cambia la dureza de las pendientes, no la velocidad. Toca Dureza para volver al 100 %'), 50); }
   if (P.route){ P.diff = dir === 0 ? 1 : Math.max(.25, Math.min(1.5, Math.round((P.diff + dir * .25) * 100) / 100)); P.gSent = null; routeGradeSend(true); renderCtl(); render(); return; }
   if (P.mode === 'grade'){ P.grade = dir === 0 ? 0 : Math.max(-5, Math.min(15, P.grade + dir * .5)); sendGrade(P.grade); }
+  else if (P.mode === 'hr'){
+    if (P.free){ P.hrT = dir === 0 ? Math.round(S.lthr * .85) : Math.max(90, Math.min((S.fcmax || 190) - 5, P.hrT + dir * 2)); S.hrFree = P.hrT; saveS(); }
+    else P.hrOff = dir === 0 ? 0 : Math.max(-20, Math.min(20, (P.hrOff || 0) + dir * 2));
+    P.hrAdjWt = P.wt - 5;
+  }
   else if (P.wk){ P.mult = Math.max(.5, Math.min(1.5, Math.round((P.mult + dir * .05) * 100) / 100)); applyTarget(true); }
   else { P.ergW = dir === 0 ? Math.round(S.ftp * .6 / 5) * 5 : Math.max(50, Math.min(1000, P.ergW + dir * 10)); applyTarget(true); }
   wake(); render();
@@ -3075,9 +3168,20 @@ function adj(dir){
 function toggleMode(){
   if (P.route) return;
   P.resc = null;
-  P.mode = P.mode === 'erg' ? 'grade' : 'erg';
+  const ms = P.free ? ['grade', 'erg', 'hr'] : P.wk && P.wk.segs.some(x => x.h) ? ['hr', 'erg', 'grade'] : ['erg', 'grade'];
+  P.mode = ms[(ms.indexOf(P.mode) + 1) % ms.length];
+  if (P.mode === 'hr'){ P.hrKey = null; if (P.free && !P.hrT) P.hrT = S.hrFree || Math.round(S.lthr * .85); }
   if (P.mode === 'grade') sendGrade(P.grade); else applyTarget(true);
   wake(); renderCtl(); render();
+}
+function freeSheet(){
+  const d = S.hrFree || Math.round(S.lthr * .85), z = [Math.round(S.lthr * .81), Math.round(S.lthr * .89)], ref = hrRef(d);
+  openSheet(`<h2>Rodar libre</h2>
+    <button class="btn block" onclick="startSession(null)">${ICON.wave} Por pendiente: tú pones el esfuerzo</button>
+    <h3 style="margin-top:18px">Por pulso</h3>
+    <div class="small mut">El rodillo ajusta los vatios para mantenerte en el pulso que elijas. Los 5 primeros minutos son de calentamiento a vatios fijos. Tu Z2: ${z[0]}-${z[1]} lpm.</div>
+    <div class="row" style="gap:10px;margin:10px 0"><input type="number" id="iHrFree" inputmode="numeric" value="${d}" style="max-width:110px"><span class="mut">lpm${ref ? ` · sueles mover unos ${ref} W` : ''}</span></div>
+    <button class="btn acc block" onclick="const v=Math.round(+$('iHrFree').value);if(!(v>=90&&v<=200))return toast('Pon un pulso entre 90 y 200');S.hrFree=v;saveS();startSession(null,null,null,{hr:v})">Empezar por pulso</button>`);
 }
 function renderPlayerWarn(){
   if (!P.on){ $('pWarn').innerHTML = ''; return; }
@@ -3161,6 +3265,7 @@ function endSession(){
       saveActs();
     }
   }
+  { const hc = hrcOf(P.rec); if (hc){ meta.hrc = hc; saveActs(); } }
   if (pmLive() && BT.pmM.n >= 60){ meta.pmr = Math.round(BT.pmM.t / BT.pmM.p * 100) / 100; saveActs(); }
   if (P.atk && P.atk.done.length){ meta.atk = {ok:P.atk.ok, n:P.atk.done.length, pts:P.atk.pts}; saveActs(); }
   if (P.vu) vuFinish(meta, P.rec);
@@ -3182,16 +3287,6 @@ function bestAvg(p, win){
 }
 // v0.31: desacople aeróbico (Pa:HR). Sin los 5 primeros minutos, compara vatios/pulso de la 1ª y la 2ª mitad.
 // Solo con ≥ 30 min, pulso en ≥ 80 % de la sesión y ritmo bastante regular (NP/media ≤ 1,15). < 5 % = buen fondo.
-function decoupling(rec){
-  const p = rec.p, h = rec.hr, n = p.length; if (n < 1800) return null;
-  const i0 = 300, mid = Math.floor((i0 + n) / 2);
-  const half = (a, b) => { let sp = 0, sh = 0, k = 0; for (let i = a; i < b; i++) if (h[i] > 0){ sp += p[i]; sh += h[i]; k++; } return k > (b - a) * .8 ? {p:sp / k, h:sh / k} : null; };
-  const A = half(i0, mid), B = half(mid, n); if (!A || !B || A.p < 50) return null;
-  const sum = p.slice(i0).reduce((x, y) => x + y, 0), avg = sum / (n - i0);
-  let roll = 0, acc = 0, c = 0; for (let i = i0; i < n; i++){ roll += p[i]; if (i - i0 >= 30) roll -= p[i - 30]; if (i - i0 >= 29){ acc += (roll / 30) ** 4; c++; } }
-  if (Math.pow(acc / c, .25) / avg > 1.15) return null;
-  return Math.round(((A.p / A.h) - (B.p / B.h)) / (A.p / A.h) * 1000) / 10;
-}
 function calcStats(rec, ftp){
   const p = rec.p, n = p.length;
   const sum = p.reduce((a, b) => a + b, 0), avg = n ? sum / n : 0;
@@ -3320,9 +3415,6 @@ function showAct(id, fresh){
     ${fresh ? newBadgesCard(checkBadges()) : ''}
     ${fresh && !testBox && (() => { const e = ftpEstimate(); return e && e.w >= S.ftp * 1.03 ? ftpCard(e, true) : ''; })() || ''}
     ${testBox}
-    ${(() => { const d = a.dec != null ? a.dec : rec ? decoupling(rec) : null; if (d == null) return '';
-      const [c, t] = d < 5 ? ['var(--ok)', 'buen fondo aeróbico: el pulso apenas se ha despegado de los vatios'] : d < 8 ? ['var(--warnc)', 'el pulso se ha ido despegando: algo de cansancio, calor o poca agua'] : ['var(--err)', 'el pulso ha subido mucho a igual potencia: demasiado fuerte para tu fondo actual, o calor y deshidratación'];
-      return `<div class="card" style="margin:12px 0"><b>Desacople aeróbico: <span style="color:${c}">${dec(d)} %</span></b><div class="small mut">${t}. Por debajo del 5 % es bueno; si en tus rodajes suaves va bajando semana a semana, tu fondo mejora.</div></div>`; })()}
     ${vsCard(a)}
     ${a.vu ? vuActCard(a) : ''}
     ${a.atk ? `<div class="card" style="margin:12px 0"><b>⚔️ Ataques: seguiste ${a.atk.ok} de ${a.atk.n}</b><div class="small mut">${a.atk.pts ? '+' + a.atk.pts + ' puntos de ataque para los retos del mes.' : 'Esta vez se te fueron todos. La próxima.'}</div></div>` : ''}
@@ -3348,6 +3440,7 @@ function showAct(id, fresh){
     </div>
     ${rec ? actChart(rec, a) : ''}
     ${a.pmr && Math.abs(a.pmr - 1) >= .05 ? `<div class="small mut" style="margin:8px 0">El rodillo marcaba un ${Math.round(Math.abs(1 - a.pmr) * 100)} % ${a.pmr < 1 ? 'menos' : 'más'} que tu medidor. Umbral ya lo compensa en ERG y en pendiente.</div>` : ''}
+    ${hrcCard(a)}
     ${decCard(a)}
     ${a.zt ? `<h3 style="margin-top:16px">Tiempo en zonas de potencia</h3>${zoneBars(a.zt)}` : ''}
     ${(() => { const hz = a.hz || (rec ? hrZones(rec.hr) : null); return hz ? `<h3 style="margin-top:16px">Tiempo en zonas de pulso</h3>${hrBars(hz)}` : ''; })()}
@@ -3756,6 +3849,28 @@ function decCard(a){
     <div class="small" style="margin-top:2px">${t}</div>
     <div class="small mut" style="margin-top:6px">Compara vatios por pulsación de la primera mitad con la segunda (sin calentamiento ni vuelta a la calma). Por debajo del 5 % es buena señal. Eficiencia: ${dec(d.ef, 2)} W por pulsación. En rodillo, un ventilador potente la baja mucho.</div></div>`;
 }
+function hrcCard(a){
+  const c = a.hrc; if (!c) return '';
+  const L = ACTS.filter(x => x.hrc && x.id !== a.id && x.date < a.date && Math.abs(x.hrc.lpm - c.lpm) <= 8).sort((x, y) => y.date - x.date);
+  const at = x => Math.round(x.hrc.wn * (c.lpm - 60) / (x.hrc.lpm - 60));
+  const p = L[0], pv = p ? at(p) : null, ch = pv ? Math.round((c.wn - pv) / pv * 100) : null;
+  const t = ch == null ? 'La primera por pulso: la próxima vez verás si mueves más vatios con las mismas pulsaciones.' : ch >= 3 ? 'Más vatios con el mismo pulso: tu fondo sube.' : ch <= -5 ? 'Ha costado más que la otra vez: cansancio, calor, poco sueño o poco ventilador.' : 'Parecido a la otra vez.';
+  return `<div class="card" style="margin:12px 0"><div class="row between" style="align-items:baseline"><b>Vatios a ${c.lpm} lpm</b><b style="font:700 26px var(--num);color:var(--acc)">${c.wn} W</b></div>
+    <div class="small" style="margin-top:2px">${t}</div>
+    <div class="small mut" style="margin-top:6px">${p ? `El ${fdm(new Date(p.date))}: ${pv} W (${ch > 0 ? '+' : ''}${ch} %). ` : ''}Media de la parte por pulso: ${c.w} W con ${c.hr} lpm durante ${dur(c.n)}.</div></div>`;
+}
+function hrcTrendCard(){
+  const L = ACTS.filter(a => a.hrc && a.date >= now() - 180 * DAY).slice().reverse();
+  if (L.length < 2) return `<div class="card"><h2>Fondo por pulso</h2><div class="small mut">Haz los workouts "Por pulso" o rueda libre por pulso. Aquí verás cuántos vatios mueves con las mismas pulsaciones: si suben, tu fondo mejora sin hacer tests.${L.length ? ' Llevas 1.' : ''}</div></div>`;
+  const cnt = {}; L.forEach(a => { const k = Math.round(a.hrc.lpm / 5) * 5; cnt[k] = (cnt[k] || 0) + 1; });
+  const ref = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], vals = L.map(a => Math.round(a.hrc.wn * (ref - 60) / (a.hrc.lpm - 60)));
+  const half = Math.floor(L.length / 2), m1 = avgF(vals.slice(0, half)), m2 = avgF(vals.slice(half)), tr = Math.round((m2 - m1) / m1 * 100);
+  const lo = Math.floor(Math.min(...vals) * .9 / 5) * 5, hi = Math.ceil(Math.max(...vals) * 1.08 / 5) * 5;
+  return `<div class="card"><h2>Fondo por pulso</h2>
+    <div class="small mut" style="margin:-4px 0 6px">Vatios a ${ref} lpm en tus sesiones por pulso (6 meses). Cuanto más alto, mejor.</div>
+    ${lineChart({h:170, yMin:lo, yMax:hi, xLabels:[0, L.length - 1].map(i => ({i, t:fdm(new Date(L[i].date))})), series:[{vals, color:'var(--acc)', w:2.2, dots:true}]})}
+    <div class="small" style="margin-top:6px">${tr >= 3 ? `Subiendo: +${tr} % entre la primera y la segunda mitad.` : tr <= -3 ? `Bajando: ${tr} %. Puede ser fatiga acumulada.` : 'Estable.'}</div></div>`;
+}
 function decTrendCard(){
   const since = now() - 120 * DAY;
   const L = ACTS.filter(a => a.date >= since).slice().reverse().map(a => ({a, d:actDec(a)})).filter(x => x.d);
@@ -3899,7 +4014,7 @@ function weekNums(ws){
   const kcal = L.reduce((a, x) => a + (x.kj || 0), 0), km = L.reduce((a, x) => a + (x.dist || 0), 0), up = L.reduce((a, x) => a + actGain(x), 0), t = L.reduce((a, x) => a + (x.dur || 0), 0);
   const ph = (S.pesoHist || []).filter(h => h.date < ws), pw = ph.filter(h => h.date >= p0), pb = ph.filter(h => h.date < p0);
   const dKg = pw.length && pb.length ? pw[pw.length - 1].kg - pb[pb.length - 1].kg : null;
-  const atk = L.reduce((a, x) => (x.atk ? [a[0] + x.atk.ok, a[1] + x.atk.n] : a), [0, 0]), decs = L.filter(x => x.dec != null).map(x => x.dec);
+  const atk = L.reduce((a, x) => (x.atk ? [a[0] + x.atk.ok, a[1] + x.atk.n] : a), [0, 0]), decs = L.filter(x => x.dec && x.dec.pct != null).map(x => x.dec.pct);
   return {n:L.length, kcal, km, up, t, dKg, atk, decs};
 }
 function weekExtra(ws){
@@ -4003,7 +4118,7 @@ function renderHome(){
   $('heroBox').innerHTML = hero;
   $('quickBox').innerHTML = `
     <button onclick="show('sLib');libTab('workouts')">${ICON.list}<span>Elegir workout<small>${allWorkouts().length} sesiones</small></span></button>
-    <button onclick="startSession(null)">${ICON.wave}<span>Rodar libre<small>Tú pones la pendiente</small></span></button>`;
+    <button onclick="freeSheet()">${ICON.wave}<span>Rodar libre<small>Por pendiente o por pulso</small></span></button>`;
 
   // ---- Forma
   const ls = loadSeries(60), last = ls[ls.length - 1], fs = formState(last.tsb), adv = coachAdvice(last), f = FEEL[today()];
@@ -4059,7 +4174,7 @@ function renderHome(){
   renderWeekCard(); renderBackupCard(); updateConn(); renderInstall();
   if (!weeklyBusy) setTimeout(() => weeklyReport(false), 1500);
 }
-const TIPO_C = {'Recuperación':'#8a93a6', 'Resistencia':'#3d8bff', 'Tempo':'#2bc48a', 'Sweet Spot':'#9fd13c', 'Umbral':'#f2c230', 'VO2max':'#ff8a2a', 'Anaeróbico':'#ff4d5e', 'Fuerza':'#b07cff', 'Test':'#ff4d5e', 'Mío':'#ff7a1a'};
+const TIPO_C = {'Recuperación':'#8a93a6', 'Resistencia':'#3d8bff', 'Por pulso':'#ff5c7a', 'Tempo':'#2bc48a', 'Sweet Spot':'#9fd13c', 'Umbral':'#f2c230', 'VO2max':'#ff8a2a', 'Anaeróbico':'#ff4d5e', 'Fuerza':'#b07cff', 'Test':'#ff4d5e', 'Mío':'#ff7a1a'};
 function wkIF(wk){ const t = wkTSS(wk), h = wkDur(wk) / 3600; return h ? Math.sqrt(t / 100 / h) : 0; }
 const domZone = a => { if (!a.zt) return 0; let z = 1; for (let i = 2; i <= 6; i++) if (a.zt[i] > a.zt[z]) z = i; return z; };
 function actRow(a){
@@ -4225,7 +4340,7 @@ function openWk(id, sessKey){
     <div class="tags" style="margin-top:-4px">${wkTags(w)}</div>
     <p class="mut">${esc(w.desc)}</p>
     ${profileSVG(w, 'chart')}
-    <div class="small mut" style="margin:8px 0 14px">${w.modo === 'grade' ? 'Empieza en modo Pendiente: tú controlas el esfuerzo.' : 'Empieza en modo ERG: el rodillo pone los vatios. Puedes cambiar a modo Pendiente durante el entreno.'}</div>
+    <div class="small mut" style="margin:8px 0 14px">${w.modo === 'hr' ? `Modo pulso: después de calentar, el rodillo ajusta los vatios para dejarte en ${[...new Set(w.segs.filter(x => x.h).map(x => Math.round(S.lthr * x.h)))].join(' y ')} lpm (con tu FC umbral de ${S.lthr}). Necesitas el pulsómetro. Con los +/− mueves el objetivo de 2 en 2.` : w.modo === 'grade' ? 'Empieza en modo Pendiente: tú controlas el esfuerzo.' : 'Empieza en modo ERG: el rodillo pone los vatios. Puedes cambiar a modo Pendiente durante el entreno.'}</div>
     <button class="btn acc block" onclick="startSession(wkById('${w.id}')${sessKey ? `,'${sessKey}'` : ''})">Empezar</button>
     ${w.custom ? `<div class="grid2" style="margin-top:10px"><button class="btn" onclick="editWk('${w.id}')">Editar</button><button class="btn red" onclick="delWk('${w.id}')">Borrar</button></div>` : ''}
     <h3 style="margin-top:16px">Exportar para otras apps</h3>
@@ -4460,6 +4575,7 @@ function anaForma(){
     ${adv.swap ? `<button class="btn sm" style="margin-top:10px" onclick="swapToday()">Cambiar la sesión de hoy por Recuperación</button>` : ''}
     <div class="small mut" style="margin-top:12px"><b style="color:var(--ctl)">Forma</b> (CTL): tu carga media de 6 semanas. <b style="color:var(--atl)">Fatiga</b> (ATL): la de la última semana. <b style="color:var(--tsb)">Frescura</b> (TSB): forma − fatiga. <b>Ritmo</b>: carga de esta semana frente a la media del último mes.</div></div>
     ${projCard()}
+    ${hrcTrendCard()}
     ${decTrendCard()}
     <div class="card"><h2>Últimos 14 días</h2><div class="small mut" style="margin:-4px 0 6px">TSS del día · <span style="color:var(--ctl)">forma</span> / <span style="color:var(--atl)">fatiga</span> / <span style="color:var(--tsb)">frescura</span></div>${days.slice().reverse().map(d => `<div class="pr"><span class="mut">${fdate(d.date)}${FEEL[d.k] != null ? ` · <span style="color:${FEELS[FEEL[d.k]].c}">${FEELS[FEEL[d.k]].t}</span>` : ''}</span>
       <span class="small"><b style="font-size:18px">${d.tss}</b> TSS · <span style="color:var(--ctl)">${Math.round(d.ctl)}</span> / <span style="color:var(--atl)">${Math.round(d.atl)}</span> / <span style="color:var(--tsb)">${Math.round(d.tsb)}</span></span></div>`).join('')}</div>
