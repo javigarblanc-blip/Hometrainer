@@ -53,6 +53,11 @@ button{font-family:inherit;color:inherit}
 .av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .bri{position:fixed;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));z-index:25;display:flex;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:8px 12px 8px 8px;box-shadow:0 8px 24px rgba(0,0,0,.28);transform:translateY(-150%);opacity:0;transition:transform .35s,opacity .35s;pointer-events:none;font-weight:600;font-size:15px;line-height:1.3;max-width:680px;margin:0 auto}
 .bri.on{transform:none;opacity:1;pointer-events:auto}
+.pmic{position:absolute;right:2px;top:6px;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:21px;display:none;align-items:center;justify-content:center;z-index:3;padding:0}
+.pmic.show{display:flex}.pmic.on{background:var(--acc);color:#fff;border-color:var(--acc);animation:micp 1.4s ease-in-out infinite}
+.pmic.wake{border-color:var(--acc);color:var(--acc)}
+@keyframes micp{50%{box-shadow:0 0 0 8px rgba(255,122,26,.18)}}
+@media (prefers-reduced-motion:reduce){.pmic.on{animation:none}}
 .frog{position:absolute;left:-6px;bottom:2px;width:clamp(62px,18vw,104px);pointer-events:none;transform-origin:50% 100%;--bob:1s}
 .frog img{width:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .frog b{position:absolute;left:62%;top:-6px;white-space:nowrap;background:var(--acc);color:#111;font:700 14px var(--body);padding:3px 8px;border-radius:10px;opacity:0;transition:opacity .2s}
@@ -499,6 +504,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
     <select id="iVozName"></select>
     <div class="row" style="gap:10px;margin-top:8px"><label style="margin:0;flex:1">Tono <input type="range" id="iVozPitch" min="0.6" max="2" step="0.05"></label><label style="margin:0;flex:1">Velocidad <input type="range" id="iVozRate" min="0.7" max="1.5" step="0.05"></label></div>
     <button class="btn ghost block" style="margin-top:8px" onclick="vozTest()">🔊 Probar la voz</button>
+    <label>Órdenes de voz a Brinco</label>
+    <select id="iVc"><option value="1">Con el botón 🎙: lo tocas y hablas</option><option value="2">Siempre escuchando: di «Brinco, sube»</option><option value="0">No</option></select>
+    <div class="small mut" style="margin-top:4px">Ejemplos: «sube», «baja diez», «pausa», «sigue», «salta», «un minuto más», «modo pulso», «pulso 140», «cómo voy», «termina». Siempre escuchando necesita decir «Brinco» antes y gasta algo más de batería; con el ventilador fuerte entiende peor.</div>
     <div class="small mut" style="margin-top:4px">Es la voz que trae tu móvil, gratis y sin internet si está descargada. En Android: Ajustes > Accesibilidad > Texto a voz para descargar más voces en español.</div>
     <label>Plan que se adapta</label>
     <select id="iAdapt"><option value="1">Sí: Brinco propone cambios si vas cansado o te saltas una sesión</option><option value="0">No</option></select>
@@ -586,6 +594,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
       <div class="ptile">
         <div class="zl" id="pZone"></div>
         <div class="pw" id="pPow">0<small>W</small></div>
+        <button class="pmic" id="pMic" onclick="vcTap()" aria-label="Órdenes de voz">🎙</button>
         <div class="frog" id="pFrog"><img id="pFrogImg" src="mascota/saludo.webp" alt=""><b id="pFrogSay"></b></div>
         <div class="pstate" id="pState"></div>
       </div>
@@ -613,7 +622,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.35.0';
+const VER = '0.35.1';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2385,7 +2394,7 @@ function startSession(wk, sessKey, route, opts){
   wake();
   if (P.route) routeGradeSend(true); else if (P.mode === 'grade') sendGrade(P.grade); else applyTarget(true);
   clearInterval(P.tick); P.tick = setInterval(tick, 1000);
-  render();
+  render(); vcSessionStart();
 }
 function routeGradeSend(force){
   const g = Math.round(routeGrade(P.route, P.rDist) * P.diff * 10) / 10;
@@ -2506,6 +2515,96 @@ function vozTxt(t){
     .replace(/[¡!]?Croac[,.!]?/gi, 'Croac.').replace(/\s+/g, ' ').trim();
 }
 // prio 2: corta lo que esté diciendo (cuenta atrás, cambios de bloque); prio 1: solo si está callado o lleva poco en cola
+// ================= v0.35: ÓRDENES DE VOZ =================
+const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VC = {rec:null, on:false, want:false, endAsk:0};
+const vcMode = () => SRec ? (S.vcMode == null ? 1 : S.vcMode) : 0;
+const vcNorm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+const VC_WAKE = /\b(brinco|brinca|brincos|blinco|vinco|pringo|brinko)\b/;
+const VC_NUM = {uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10, quince:15, veinte:20, treinta:30, cuarenta:40, cincuenta:50, cien:100};
+function vcNum(t){ const m = t.match(/\d+([.,]\d+)?/); if (m) return parseFloat(m[0].replace(',', '.')); const w = t.split(' ').find(x => VC_NUM[x]); return w ? VC_NUM[w] : null; }
+function renderVc(){
+  const b = $('pMic'); if (!b) return;
+  b.classList.toggle('show', !!(P.on && vcMode())); b.classList.toggle('on', VC.on && vcMode() === 1); b.classList.toggle('wake', VC.on && vcMode() === 2);
+}
+function vcStart(){
+  if (!SRec){ toast('Este navegador no reconoce la voz'); return; }
+  if (VC.rec) return;
+  const r = new SRec(); r.lang = 'es-ES'; r.continuous = vcMode() === 2; r.interimResults = false; r.maxAlternatives = 3;
+  r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) vcHandle([...e.results[i]].map(x => x.transcript)); };
+  r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed'){ VC.want = false; toast('Umbral no tiene permiso para el micrófono'); } else if (e.error === 'no-speech' && vcMode() === 1) toast('No te he oído'); };
+  r.onend = () => { VC.rec = null; VC.on = false; renderVc(); if (VC.want && P.on && vcMode() === 2) setTimeout(() => { if (VC.want && P.on && !VC.rec) vcStart(); }, 350); };
+  try{ r.start(); VC.rec = r; VC.on = true; }catch(e){ VC.rec = null; }
+  renderVc();
+}
+function vcStop(){ VC.want = false; if (VC.rec){ try{ VC.rec.abort(); }catch(e){} } VC.rec = null; VC.on = false; renderVc(); }
+function vcTap(){ if (VC.on) vcStop(); else { VC.want = vcMode() === 2; vcStart(); } }
+function vcSessionStart(){ if (vcMode() === 2){ VC.want = true; vcStart(); } renderVc(); }
+function vcReply(t){ toast('🎙 ' + t); say(t, 2); }
+// lo que manda ahora, dicho en palabras
+function vcNow(){
+  if (P.route) return 'dureza ' + Math.round(P.diff * 100) + ' %';
+  if (P.mode === 'grade') return 'pendiente ' + dec(P.grade) + ' %';
+  if (P.mode === 'hr' && (P.free || hrTgt())) return 'pulso ' + (P.free ? P.hrT : hrTgt());
+  if (P.wk) return 'intensidad ' + Math.round(P.mult * 100) + ' %, ' + target() + ' W';
+  return P.ergW + ' W';
+}
+function vcStep(dir, n){
+  if (P.route){ adj(dir); return; }
+  if (P.mode === 'grade'){ P.grade = Math.max(-5, Math.min(15, Math.round((P.grade + dir * (n || .5)) * 2) / 2)); sendGrade(P.grade); }
+  else if (P.mode === 'hr'){ const d = dir * (n || 2); if (P.free){ P.hrT = Math.max(90, Math.min((S.fcmax || 190) - 5, P.hrT + d)); S.hrFree = P.hrT; saveS(); } else P.hrOff = Math.max(-20, Math.min(20, (P.hrOff || 0) + d)); P.hrAdjWt = P.wt - 5; }
+  else if (P.wk){ P.mult = Math.max(.5, Math.min(1.5, Math.round((P.mult + dir * (n ? n / 100 : .05)) * 100) / 100)); applyTarget(true); }
+  else { P.ergW = Math.max(50, Math.min(1000, P.ergW + dir * (n || 10))); applyTarget(true); }
+  wake(); render(); renderCtl();
+}
+function vcSetMode(m){
+  if (P.route) return false;
+  const ms = P.free ? ['grade', 'erg', 'hr'] : P.wk && P.wk.segs.some(x => x.h) ? ['hr', 'erg', 'grade'] : ['erg', 'grade'];
+  if (!ms.includes(m)) return false;
+  for (let k = 0; k < 3 && P.mode !== m; k++) toggleMode();
+  return true;
+}
+function vcStatus(){
+  const pw = pw3(), hr = curHR(), L = [];
+  if (P.wk){ const sg = curSeg(), left = P.starts[P.segI] + sg.d - P.wt; L.push(`Quedan ${fmtD(left)} de ${sg.n.toLowerCase()} y ${fmtD(Math.max(0, P.total - P.wt))} en total`); }
+  else if (P.route) L.push(`Llevas ${dec(P.rDist / 1000, 1)} de ${dec(P.route.dist / 1000, 1)} km`);
+  else L.push('Llevas ' + fmtD(P.rec.p.length));
+  if (pw) L.push(pw + ' W'); if (hr) L.push('pulso ' + hr);
+  return L.join('. ');
+}
+function vcHandle(alts){
+  const two = vcMode() === 2;
+  for (const raw of alts){
+    let t = vcNorm(raw);
+    // confirmación de terminar: «sí» sin decir Brinco
+    if (VC.endAsk && now() - VC.endAsk < 9000 && /^(brinco )?(si|vale|venga|termina|claro)\b/.test(t)){ VC.endAsk = 0; vcReply('Entreno terminado'); vcStop(); endSession(); return; }
+    if (two){ if (!VC_WAKE.test(t)) continue; t = t.replace(VC_WAKE, ' ').trim(); }
+    if (!t){ vcReply('¿Sí? Dime'); return; }
+    if (vcDo(t)) return;
+  }
+  if (!two || alts.some(a => VC_WAKE.test(vcNorm(a)))) toast('🎙 No te he entendido: «' + alts[0] + '»');
+}
+function vcDo(t){
+  const n = vcNum(t);
+  if (/\b(termina|terminar|acaba|acabar|finaliza|fin del entreno)\b/.test(t)){ VC.endAsk = now(); vcReply('¿Termino el entreno? Di sí'); if (vcMode() === 1) setTimeout(() => { if (!VC.rec) vcStart(); }, 1600); return true; }
+  if (/\b(pausa|para|parar|stop|espera)\b/.test(t)){ if (!P.manual) togglePause(); vcReply('En pausa'); return true; }
+  if (/\b(sigue|seguir|continua|continuar|reanuda|arranca)\b/.test(t)){ if (P.manual) togglePause(); vcReply('Seguimos'); return true; }
+  if (/\b(salta|saltar|siguiente bloque|siguiente)\b/.test(t)){ if (!P.wk) return vcReply('Aquí no hay bloques'), true; skipSeg(); vcReply('Siguiente: ' + curSeg().n.toLowerCase()); return true; }
+  if (/\bmodo\b/.test(t)){ const m = /pulso|pulsaciones/.test(t) ? 'hr' : /pendiente|simulacion/.test(t) ? 'grade' : /erg|vatios/.test(t) ? 'erg' : null;
+    if (m && vcSetMode(m)) vcReply('Modo ' + ({hr:'pulso', grade:'pendiente', erg:'ERG'})[m] + ', ' + vcNow()); else vcReply('Ese modo no está aquí'); return true; }
+  if (/(un minuto mas|alarga|mas largo)/.test(t)){ if (P.wk){ segLen(1); vcReply('Un minuto más'); } return true; }
+  if (/(un minuto menos|acorta|mas corto)/.test(t)){ if (P.wk){ segLen(-1); vcReply('Un minuto menos'); } return true; }
+  if (/(como voy|cuanto queda|cuanto falta|resumen|estado)/.test(t)){ vcReply(vcStatus()); return true; }
+  if (/\b(llano|reset|resetea|normal)\b/.test(t)){ adj(0); vcReply(vcNow()); return true; }
+  if (/\b(pulso|pulsaciones)\b/.test(t) && n && n >= 80){ if (P.mode !== 'hr' && !vcSetMode('hr')) return vcReply('Aquí no hay modo pulso'), true;
+    if (P.free){ P.hrT = Math.round(n); S.hrFree = P.hrT; saveS(); } else { const base = hrTgt() - (P.hrOff || 0); if (base > 0) P.hrOff = Math.max(-20, Math.min(20, Math.round(n) - base)); }
+    P.hrAdjWt = P.wt - 5; render(); vcReply(vcNow()); return true; }
+  if (/\bvatios\b/.test(t) && n && n >= 50 && P.free){ vcSetMode('erg'); P.ergW = Math.round(n); applyTarget(true); render(); vcReply(vcNow()); return true; }
+  if (/\bpendiente\b/.test(t) && n != null && n <= 15 && P.free){ vcSetMode('grade'); P.grade = Math.round(n * 2) / 2; sendGrade(P.grade); render(); vcReply(vcNow()); return true; }
+  if (/\b(baja|bajar|bajame|mas suave|mas facil|afloja|menos|suave)\b/.test(t)){ vcStep(-1, n); vcReply(vcNow()); return true; }
+  if (/\b(sube|subir|subeme|mas duro|mas fuerte|aprieta|dale|mas)\b/.test(t)){ vcStep(1, n); vcReply(vcNow()); return true; }
+  return false;
+}
 function say(t, prio = 1, force){
   if (!('speechSynthesis' in window) || !t) return; if (!force && (!vozMode() || !P.on)) return;
   try{
@@ -3246,7 +3345,7 @@ function saveLive(){
   LS.set('ht_live', {start:P.start, name:$('pName').textContent, wkId:P.wk ? P.wk.id : P.route ? 'route:' + P.route.id : null, sessKey:P.sessKey, rec:P.rec, ftp:S.ftp});
 }
 function endSession(){
-  clearInterval(P.tick); P.on = false;
+  clearInterval(P.tick); P.on = false; vcStop();
   $('player').classList.remove('on');
   sleepOK();
   if (BT.cmd && BT.cmd.t === 'erg') sendGrade(0);
@@ -5061,7 +5160,7 @@ function renderCfg(){
   }
   $('iModel').innerHTML = COACH_MODELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); $('iModel').value = S.coachModel; $('iKey').value = S.apiKey; $('iNotes').value = S.coachNotes;
   $('iSrc').value = S.src; $('iSound').value = String(+S.sound); $('iBrinco').value = String(S.brinco == null ? 1 : +S.brinco); $('iErgG').value = String(S.ergGuard === 0 ? 0 : 1); $('iPm').value = String(S.pmUse === 0 ? 0 : 1); $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
-  $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w';
+  $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w'; $('iVc').value = String(vcMode());
   $('iZbg').value = String(S.zoneBg === 0 ? 0 : 1); $('iFs').value = String(S.fullscreen === 0 ? 0 : 1); $('iWp').value = wPrime(); $('cpTxt').textContent = S.cpPct && S.cpPct !== 1 ? 'ahora es ' + cpOf(S.ftp) + ' W' : 'mientras no la estimes es tu FTP';
   $('cbDom').textContent = location.hostname || '(tu dominio)';
   $('stravaState').innerHTML = S.strava ? `<span style="color:var(--ok)">● Conectado${S.strava.who ? ' como ' + esc(S.strava.who) : ''}</span>${S.lastSync ? ' · sincronizado ' + fdate(S.lastSync) : ''}` : 'No conectado';
@@ -5079,7 +5178,7 @@ function readCfg(){
   S.ftp = Math.round(n('iFtp', S.ftp)); S.peso = n('iPeso', S.peso); S.fcmax = Math.round(n('iFc', S.fcmax)); S.lthr = Math.round(n('iLthr', S.lthr));
   S.apiKey = $('iKey').value.trim(); S.coachModel = $('iModel').value; S.coachNotes = $('iNotes').value.trim();
   S.name = $('iName').value.trim(); S.src = $('iSrc').value; S.sound = +$('iSound').value; S.brinco = +$('iBrinco').value; S.ergGuard = +$('iErgG').value; S.pmUse = +$('iPm').value; S.weekAuto = +$('iWeek').value; S.sid = $('iSid').value.trim(); S.ssec = $('iSsec').value.trim();
-  S.frog = +$('iFrog').value; S.voz = +$('iVoz').value; if ($('iVozName').value) S.vozName = $('iVozName').value; S.vozPitch = +$('iVozPitch').value || 1.35; S.vozRate = +$('iVozRate').value || 1.1; S.adaptOff = $('iAdapt').value === '0';
+  S.frog = +$('iFrog').value; S.voz = +$('iVoz').value; if ($('iVozName').value) S.vozName = $('iVozName').value; S.vozPitch = +$('iVozPitch').value || 1.35; S.vozRate = +$('iVozRate').value || 1.1; S.adaptOff = $('iAdapt').value === '0'; S.vcMode = +$('iVc').value;
   const oldTss = S.tssSrc || 'w'; S.tssSrc = $('iTss').value;
   S.zoneBg = +$('iZbg').value; S.fullscreen = +$('iFs').value; S.wprime = Math.round(Math.max(3000, Math.min(60000, n('iWp', wPrime()))));
   if (S.ftp !== oldFtp) S.ftpHist.push({date:now(), ftp:S.ftp});
@@ -5088,7 +5187,7 @@ function readCfg(){
   if (S.peso !== oldPeso && trainerOn()) sendUserCfg();
   if (S.tssSrc !== oldTss || S.lthr !== oldL){ if (S.lthr !== oldL && oldL) ACTS.forEach(a => { if (a.tssH != null) a.tssH = Math.round(a.tssH * (oldL / S.lthr) ** 2); }); tssApply(); }
 }
-['iKey', 'iModel', 'iNotes', 'iFtp', 'iPeso', 'iFc', 'iLthr', 'iName', 'iSrc', 'iSound', 'iBrinco', 'iErgG', 'iPm', 'iWeek', 'iSid', 'iSsec', 'iZbg', 'iFs', 'iWp', 'iFrog', 'iVoz', 'iVozName', 'iVozPitch', 'iVozRate', 'iAdapt', 'iTss'].forEach(id => $(id).addEventListener('change', () => { readCfg(); toast('Guardado'); }));
+['iKey', 'iModel', 'iNotes', 'iFtp', 'iPeso', 'iFc', 'iLthr', 'iName', 'iSrc', 'iSound', 'iBrinco', 'iErgG', 'iPm', 'iWeek', 'iSid', 'iSsec', 'iZbg', 'iFs', 'iWp', 'iFrog', 'iVoz', 'iVozName', 'iVozPitch', 'iVozRate', 'iAdapt', 'iTss', 'iVc'].forEach(id => $(id).addEventListener('change', () => { readCfg(); toast('Guardado'); }));
 async function exportData(share){
   const acts = []; for (const a of ACTS) acts.push(Object.assign({}, a, {rec:await recLoad(a.id)}));
   const data = {v:2, settings:Object.assign({}, S, {strava:null, ssec:'', apiKey:''}), plan:PLAN, feel:FEEL, custom:CUSTOM, routes:ROUTES, acts};
