@@ -330,6 +330,36 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 .prank .rk .w i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .prank .ah{color:var(--err)}.prank .bh{color:var(--ok)}
 .pint.rt{padding-bottom:12px}
+.gstrip{display:none}
+.pint.rt .gstrip{display:block;margin-top:8px}
+.gst{position:relative;display:flex;gap:2px;height:9px}
+.gst i{flex:1;border-radius:2px;transition:opacity .5s}
+.gst.cl{height:12px;margin-right:16px}
+.gst u{position:absolute;top:-4px;width:4px;height:calc(100% + 8px);margin-left:-2px;border-radius:2px;background:var(--txt);box-shadow:0 0 0 2px var(--s1);transition:left 1s linear}
+.gst em{position:absolute;right:-17px;top:-7px;font-style:normal;font-size:15px}
+.gsl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}
+.gsi{font-size:14px;color:var(--mut);margin-bottom:7px;font-variant-numeric:tabular-nums}.gsi b{color:var(--txt)}
+.scene .ctop{position:absolute;transform:translate(-50%,-100%);margin-top:-46px;font:700 12px var(--body);color:#fff;background:var(--acc);padding:3px 7px;border-radius:8px;white-space:nowrap;z-index:3;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:left 1s linear,top 1s linear}
+.scene .ctop.lo{transform:translate(calc(-100% - 14px),-100%);margin-top:-4px}
+.pdiff{background:var(--s1);border-radius:14px;padding:10px 14px;margin-top:10px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.pdiff b{font:700 24px var(--num)}
+.pdiff input[type=range]{width:100%;margin:10px 0;accent-color:var(--acc);height:30px}
+#bDiff{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* v0.38: en vertical, el perfil de la ruta se queda con el hueco libre */
+@media (orientation:portrait){
+  #player.on:has(#pChartBox .scene){overflow:hidden}
+  #player.on:has(#pChartBox .scene) .pmain{flex:1;display:flex;flex-direction:column;min-height:0}
+  #player.on:has(#pChartBox .scene) .pmain>div:last-child{flex:1;display:flex;flex-direction:column;min-height:0}
+  #player.on #pChartBox:has(.scene){flex:1;min-height:150px;display:flex;flex-direction:column}
+  #player.on #pChartBox:has(.scene) .scene{flex:1;min-height:150px}
+  #player.on #pChartBox:has(.scene) .scene>svg{position:absolute;inset:0;height:100%}
+  #player.on #pChartBox .scene.live .scnd{position:absolute;inset:0}
+  #player.on #pChartBox .scene.live .scnd>.scene{height:100%}
+  #player.on:has(#pChartBox .scene) .pw{font-size:clamp(96px,29vw,200px)}
+  #player.on:has(#pChartBox .scene) .pstats b{font-size:clamp(30px,9vw,42px)}
+  #player.on:has(#pChartBox .scene) .pstats>div{padding:8px 4px 7px}
+  #player.on:has(#pChartBox .scene) :is(.pstats,.pctl,.pdiff){flex:none}
+}
 .pint.rt .ibar{display:none}
 .pint .t.t2{font-size:clamp(30px,9vw,44px);margin-top:8px}
 .pint .t.t2 small{font-size:.55em}
@@ -384,7 +414,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
   .ptop .nm{font-size:clamp(22px,4.2vh,46px)}
   .ptop .tt b{font-size:clamp(24px,5.5vh,60px)}
   #pChartBox{flex:1;min-height:60px;display:flex;flex-direction:column}
-  .pstats,.pctl{flex:none}
+  .pstats,.pctl,.pint,.pdiff{flex:none}
+  #player.on:has(#pChartBox .scene) .pw{font-size:clamp(90px,27vh,420px)}
   .frog{width:clamp(60px,16vh,140px)}
   .pctl .btn{padding-top:6px;padding-bottom:6px}
   #pChartBox .scene{flex:1;min-height:0}
@@ -695,6 +726,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
           <div style="text-align:right"><div class="lab" id="pTgtLab">Objetivo</div><div class="t" id="pTgt" style="color:var(--acc)">--</div></div>
         </div>
         <div class="ibar"><i id="pIntProg"></i></div>
+        <div class="gstrip" id="pStrip"></div>
       </div>
       <div class="pnext" id="pNext" onclick="vuRankTap()"></div>
       <div class="prank" id="pRank" hidden onclick="vuRankTap()"></div>
@@ -729,7 +761,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.37.0';
+const VER = '0.38.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1795,7 +1827,9 @@ function routeScene(r, pos, gpos, opt = {}){
   const fs = P.on ? curFields() : [], inG = P.ghost && fs.includes('ghost'), inC = fs.includes('chal') || (!P.ghost && fs.includes('ghost'));
   const near = x => x != null && Math.abs(X(x) - X(pos)) < W * .07 ? ' up' : '';
   // v0.37: rivales de la Vuelta en el perfil, escalonados si van juntos, con su diferencia y flechas para los que no se ven
-  const vuMk = P.on && P.vu && P.route === r ? vuMarkers(r, {W, X, Y, x0, span, pos, px:opt.px, ph:opt.ph}) : '';
+  let vuMk = P.on && P.vu && P.route === r ? vuMarkers(r, {W, X, Y, x0, span, pos, px:opt.px, ph:opt.ph}) : '';
+  { const cl = P.on && P.route === r ? curClimb(r, pos) : null; // v0.38: lo que falta hasta la cima, sobre la pancarta
+    if (cl && cl.x1 >= x0 && cl.x1 <= x0 + span){ const m = cl.x1 - pos; const lo = Y(routeEle(r, cl.x1)) / H * (opt.ph || 150) < 74; vuMk += `<div class="ctop${lo ? ' lo' : ''}" style="left:${(X(cl.x1) / W * 100).toFixed(2)}%;top:${(Y(routeEle(r, cl.x1)) / H * 100).toFixed(2)}%">⛰️ ${m >= 1000 ? dec(m / 1000, 1) + ' km' : Math.round(m / 10) * 10 + ' m'}</div>`; } }
   const gp = gpos != null && !inG ? ghostGap() : null, cg = P.on && P.chal && !inC ? chalGap() : null, cpos = P.on && P.chal ? ghostDist(P.chal, P.rec.p.length) : null, cc = P.chal ? chalByK(P.chal.k) : null;
   const deco = live ? sceneDeco(r, {W, H, X, Y, x0, span, pos, m1, m2, A1, A2}) : null;
   return `<div class="scene"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${live ? deco.defs : skyDefs('skyP') + `<rect width="${W}" height="${H}" fill="url(#skyP)"/><circle cx="${W * .62}" cy="${H * .22}" r="11" style="fill:var(--sun)" opacity=".55"/>`}
@@ -2523,7 +2557,7 @@ function startSession(wk, sessKey, route, opts){
   Object.assign(P, {
     on:true, wk, route:route || null, mult:(S.todayMult && S.todayMult.date === today() && wk) ? S.todayMult.mult : 1, free:!wk && !route, sessKey:sessKey || null, mode: wk ? (wk.modo || 'erg') : (opts && opts.hr ? 'hr' : 'grade'), hrT:opts && opts.hr || 0, hrOff:0, hrW:0, hrKey:null, hrSince:0, hrAdjWt:0, hrRdy:false, hrMem:{}, hrBad:0, rDist:0, vSpd:0, gain:0, diff:ROUTE_DIFF, gSent:null, gAt:0, grade:0, ergW: Math.round(S.ftp * .6 / 5) * 5,
     wt:0, segI:0, lastSegI:0, running:false, auto:true, manual:false, zero:0,
-    start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, brRamp:0, lastSent:null, lastChart:0, p3:[],
+    start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, clSaid:null, brRamp:0, lastSent:null, lastChart:0, p3:[],
     w0:wPrime(), wbal:wPrime(), wLow:0, cutAt:0, origTotal:0, rescN:0, resc:null, edits:0, np4:0, npN:0, ghost:route && ROUTE_GHOST && !VU_RUN ? ghostOf(route.id) : null, gSide:null, brGh:0,
     chal:(() => { if (!route || VU_RUN) return null; const k = ROUTE_CHAL || chalDefault(route); const c = chalByK(k); return c ? Object.assign(chalPace(route, S.ftp * c.f), {k, ftp:S.ftp}) : null; })(), cSide:null, brCh:0, pace:route ? (VU_RUN ? (ROUTE_PACE === 'no' ? null : pacePlan(route, 'max')) : paceForRoute(route)) : null, paceLast:0, brPc:0,
     vu:route && VU_RUN && S.vuelta ? {n:VU_RUN, said:{}, climbs:vuClimbs(route), last:0, ovAt:0} : null,
@@ -2559,10 +2593,42 @@ function renderRoute(){
   $('pSub').innerHTML = `<b>${dec(P.rDist / 1000, 1)}</b> / ${kmTxt(r.dist)} · <b>+${Math.round(P.gain || 0)}</b> / ${r.gain} m`;
   const ahead = Math.min(500, left), gA = ahead > 50 ? (routeEle(r, P.rDist + ahead) - routeEle(r, P.rDist)) / ahead * 100 : 0;
   $('pTgt').classList.add('t2');
-  if (ahead > 50){ $('pTgtLab').textContent = `Próximos ${Math.round(ahead)} m`; $('pTgt').innerHTML = `<span style="color:${gcol(gA)}">${dec(gA)}<small>%</small></span>`; }
-  else { $('pTgtLab').textContent = 'Meta en'; $('pTgt').innerHTML = `<span style="color:var(--ok)">${Math.round(left)}<small>m</small></span>`; }
+  const cl = curClimb(r, P.rDist), st = $('pStrip');
+  if (cl){ // v0.38: en un puerto, cuánto falta para coronar
+    const rest = cl.x1 - P.rDist, up = Math.max(0, routeEle(r, cl.x1) - routeEle(r, P.rDist)), gm = rest > 20 ? up / rest * 100 : cl.g, eta = climbETA(r, P.rDist, cl.x1);
+    $('pTgtLab').textContent = 'Cima en'; $('pTgt').innerHTML = `<span style="color:${gcol(gm)}">${rest >= 1000 ? dec(rest / 1000, 1) + '<small>km</small>' : Math.round(rest / 10) * 10 + '<small>m</small>'}</span>`;
+    st.innerHTML = `<div class="gsi">⛰️ <b>+${Math.round(up)} m</b> · ${dec(gm)} % de media${eta ? ' · ≈ ' + clock(eta) + ' a este ritmo' : ''}</div>${gStrip(r, cl.x0, cl.x1, P.rDist, true)}`;
+  } else {
+    if (ahead > 50){ $('pTgtLab').textContent = `Próximos ${Math.round(ahead)} m`; $('pTgt').innerHTML = `<span style="color:${gcol(gA)}">${dec(gA)}<small>%</small></span>`; }
+    else { $('pTgtLab').textContent = 'Meta en'; $('pTgt').innerHTML = `<span style="color:var(--ok)">${Math.round(left)}<small>m</small></span>`; }
+    st.innerHTML = ahead > 50 ? gStrip(r, P.rDist, P.rDist + ahead, null, false) : '';
+  }
   $('pNext').textContent = P.vu ? vuLiveTxt() + ' ▾' : '';
   $('pNext').classList.toggle('tap', !!P.vu); vuRankDraw();
+}
+// v0.38: puertos de cualquier ruta (los mismos que puntúan en la Vuelta) y tira de colores de la pendiente
+// el pie se recorta: si los primeros 300 m suben menos del 2 %, aún no es puerto
+function routeClimbs(r){
+  if (r._cl) return r._cl;
+  const gr = (a, b) => (routeEle(r, b) - routeEle(r, a)) / Math.max(1, b - a) * 100;
+  return (r._cl = vuClimbs(r).map(c => { let x0 = c.x0; while (x0 < c.x1 - 400 && gr(x0, x0 + 300) < 2) x0 += 100;
+    const gain = routeEle(r, c.x1) - routeEle(r, x0); return Object.assign({}, c, {x0, gain:Math.round(gain), g:gain / Math.max(1, c.x1 - x0) * 100}); }).filter(c => c.gain >= 30));
+}
+const curClimb = (r, x) => routeClimbs(r).find(c => x >= c.x0 && x < c.x1 - 10) || null;
+function climbETA(r, a, b){ const w = pw3() || curPower(); if (w < 40) return 0; let t = 0;
+  for (let x = a; x < b; x += 50){ const x1 = Math.min(b, x + 50), g = (routeEle(r, x1) - routeEle(r, x)) / Math.max(1, x1 - x) * 100; t += (x1 - x) / Math.max(.8, eqSpeed(w, g)); } return Math.round(t); }
+function gStrip(r, a, b, pos, climb){
+  const n = climb ? Math.max(8, Math.min(40, Math.round((b - a) / 50))) : 10, sl = (b - a) / n; let h = '';
+  for (let i = 0; i < n; i++){ const x = a + i * sl, g = (routeEle(r, x + sl) - routeEle(r, x)) / Math.max(1, sl) * 100;
+    h += `<i style="background:${gcol(g)}${pos != null && x + sl <= pos ? ';opacity:.35' : ''}"></i>`; }
+  const mk = pos != null ? `<u style="left:${((pos - a) / (b - a) * 100).toFixed(1)}%"></u>` : '';
+  return `<div class="gst${climb ? ' cl' : ''}">${h}${mk}${climb ? '<em>🚩</em>' : ''}</div>${climb ? '' : '<div class="gsl"><span>ahora</span><span>' + Math.round(b - a) + ' m</span></div>'}`;
+}
+function brClimb(){
+  const r = P.route, cl = curClimb(r, P.rDist); if (!cl || cl.x1 - cl.x0 < 600) return;
+  const rest = cl.x1 - P.rDist, P_ = P.clSaid = P.clSaid || {}, k = cl.x0 + ':';
+  [[1000, 'Queda un kilómetro para coronar. Reparte lo que te quede.'], [500, 'Quinientos metros para la cima. ¡Ya se ve la pancarta!'], [200, '¡Doscientos metros! Último esfuerzo hasta arriba.']].forEach(([m, t]) => {
+    if (rest <= m && rest > m - 150 && cl.x1 - cl.x0 > m + 200 && !P_[k + m]){ P_[k + m] = 1; brSay(t, 'puerto', {key:1}); } });
 }
 // ================= BRINCO EN LA SESIÓN =================
 const BR = {
@@ -2643,7 +2709,7 @@ function brTick(){
     if (!P.brKm && P.route.dist > 3000 && P.route.dist - P.rDist <= 1000){ P.brKm = 1; brSay(brPick('lastkm'), 'puerto', {key:1}); }
     const g = routeGrade(P.route, P.rDist) * P.diff;
     if (g >= 8 && now() - P.brRamp > 180000 && now() - P.brAt > 20000){ P.brRamp = now(); brSay(brPick('ramp', {g:Math.round(g)}), 'puerto'); }
-    brGhost(); brChal(); brPace(); brVuelta();
+    brGhost(); brChal(); brPace(); brVuelta(); brClimb();
   }
   brDrift();
   if (!P.wk && P.wt > 0 && P.wt % 1200 === 0) brSay(brPick('drink'), 'bebe');
@@ -3635,7 +3701,8 @@ function renderCtl(){
   if (P.route){
     $('pCtl').innerHTML = `<button class="btn" onclick="togglePause()">${P.manual ? ICON.resume : ICON.pause}${P.manual ? 'Seguir' : 'Pausa'}</button>
       <button class="btn" onclick="adj(-1)">${ICON.minus}Más fácil</button><button class="btn" onclick="adj(1)">${ICON.plus}Más duro</button>
-      <button class="btn" onclick="adj(0)"${P.diff === 1 ? ' style="opacity:.75"' : ''}><span class="small mut" style="font-size:11px">Dureza</span><b style="font:700 20px/1 var(--num)">${Math.round(P.diff * 100)} %</b></button>`;
+      <button class="btn" id="bDiff" onclick="if(!P.diffLP)adj(0);P.diffLP=0"${P.diff === 1 ? ' style="opacity:.75"' : ''}><span class="small mut" style="font-size:11px">Dureza</span><b style="font:700 20px/1 var(--num)">${Math.round(P.diff * 100)} %</b></button>`;
+    diffHold($('bDiff'));
     return;
   }
   const b = [];
@@ -3674,6 +3741,28 @@ function segLen(dir){
   beep(dir > 0 ? 990 : 740, 120); buzz(60);
   toast((dir > 0 ? 'Bloque alargado' : 'Bloque acortado') + ': quedan ' + clock(nd - el));
   wake(); render(); drawPlayerChart();
+}
+// v0.38: mantener pulsado Dureza abre una barra del 25 al 150 %
+function diffHold(b){
+  if (!b) return; let t = null;
+  const go = () => { t = setTimeout(() => { P.diffLP = 1; buzz(30); diffBar(); }, 450); }, stop = () => clearTimeout(t);
+  b.addEventListener('pointerdown', go); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, stop));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function diffBar(){
+  let el = $('pDiffBar'); if (el){ el.remove(); return; }
+  el = document.createElement('div'); el.id = 'pDiffBar'; el.className = 'pdiff';
+  el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:baseline"><span class="small mut">Dureza de las pendientes</span><b id="pDiffV">${Math.round(P.diff * 100)} %</b></div>
+    <input type="range" min="25" max="150" step="5" value="${Math.round(P.diff * 100)}" id="pDiffR">
+    <div class="row" style="justify-content:space-between" ><span class="small mut">25 %</span><button class="btn sm" onclick="diffSet(100)">100 %</button><button class="btn sm acc" onclick="$('pDiffBar').remove()">Listo</button><span class="small mut">150 %</span></div>`;
+  $('pCtl').before(el);
+  const rg = $('pDiffR'); rg.addEventListener('input', () => { $('pDiffV').textContent = rg.value + ' %'; });
+  rg.addEventListener('change', () => diffSet(+rg.value, true));
+  clearTimeout(P.diffT); P.diffT = setTimeout(() => { const e = $('pDiffBar'); if (e) e.remove(); }, 15000);
+}
+function diffSet(v, keep){
+  P.diff = Math.max(.25, Math.min(1.5, v / 100)); P.gSent = null; routeGradeSend(true); renderCtl(); render(); buzz(20);
+  const e = $('pDiffBar'); if (e){ if (!keep) e.remove(); else { clearTimeout(P.diffT); P.diffT = setTimeout(() => { const x = $('pDiffBar'); if (x) x.remove(); }, 15000); } }
 }
 function adj(dir){
   if (P.route && dir && !S.diffTip){ S.diffTip = 1; saveS(); setTimeout(() => toast('Cambia la dureza de las pendientes, no la velocidad. Toca Dureza para volver al 100 %'), 50); }
