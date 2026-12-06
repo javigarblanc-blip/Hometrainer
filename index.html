@@ -306,9 +306,21 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 .ptile{text-align:center;padding:10px 0 4px;position:relative}
 .ptile .zl{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;color:var(--mut)}
 .pw{font:700 clamp(110px,34vw,230px)/.88 var(--num);font-variant-numeric:tabular-nums;transition:color .3s;margin-top:2px;letter-spacing:-.02em}
+.pgw{position:relative}
+.pgauge{position:absolute;left:50%;top:2px;width:min(86%,300px);transform:translateX(-50%);overflow:visible;pointer-events:none;aspect-ratio:200/102}
+@media (orientation:landscape) and (min-width:640px){.pgauge{width:min(80%,58vh);top:auto;bottom:30px}}
+#player.on:has(#pGauge path) .pgw .pw{font-size:clamp(88px,24vw,180px)}
+@media (orientation:landscape) and (min-width:640px){#player.on:has(#pGauge path) .pgw .pw{font-size:clamp(70px,21vh,320px)}}
+.pgauge path#pGfill{transition:d .6s ease-out,stroke .4s}
+.pgw .pw,.ptile .zl{position:relative}
+.plan{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.pli{display:flex;align-items:center;gap:10px;font-size:15px}
+.pli .pk{width:8px;align-self:stretch;border-radius:4px;flex:none}
+.pli .pn{flex:1;min-width:0;line-height:1.2}.pli .pn small{display:block;font-size:12px;color:var(--mut)}
+.pli b{font:700 18px var(--num);white-space:nowrap}
 .pw small{font-size:.24em;color:var(--mut);margin-left:4px;font-weight:600;letter-spacing:0}
 .pstate{font:700 17px var(--body);color:var(--mut);min-height:24px;margin-top:4px}
-.pstats{display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border-radius:16px;margin:8px 0;overflow:hidden}
+.pstats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border-radius:16px;margin:8px 0;overflow:hidden}
 .pstats>div{text-align:center;padding:11px 4px 10px;border-left:1px solid var(--line);cursor:pointer;position:relative}
 .pstats>div:nth-child(3n+1){border-left:0}
 .pstats>div:nth-child(n+4){border-top:1px solid var(--line)}
@@ -389,8 +401,18 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 .scene .vr b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;background:rgba(255,255,255,.92);border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.35);flex:none}
 .scene .vr span{font:700 10.5px/1 var(--body);color:#fff;background:rgba(0,0,0,.6);padding:3px 5px;border-radius:7px;white-space:nowrap}
 .scene .vr span.ah,.scene .vof{color:#ffb3a0}.scene .vr span.bh{color:#9ff0c8}
-.scene .vof{position:absolute;top:36%;font:700 12px var(--body);background:rgba(0,0,0,.6);padding:4px 7px;border-radius:9px;z-index:4;white-space:nowrap}
-.scene .vof.l{left:5px;color:#9ff0c8}.scene .vof.r{right:5px}.scene .vof small{opacity:.75;font-size:10px}
+.scene .vr.atk b{border-color:#ff3b30;animation:atkp .6s ease-in-out infinite alternate}
+.scene .vr b{position:relative}.scene .vr.atk b::after{content:'⚡';position:absolute;right:-9px;top:-11px;font-size:13px}
+.scene .vr.paj b{filter:grayscale(.7);opacity:.75}
+@keyframes atkp{to{box-shadow:0 0 0 4px rgba(255,59,48,.55)}}
+.scene .vr em.say{position:absolute;left:-6px;bottom:calc(100% + 8px);font:700 12px/1.2 var(--body);font-style:normal;color:#1b1f27;background:#fff;padding:5px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35);animation:sayin .25s ease-out;z-index:5}
+.scene .vr em.say::after{content:'';position:absolute;left:12px;top:100%;border:6px solid transparent;border-top-color:#fff}
+.scene .vr.dn em.say{bottom:auto;top:calc(100% + 8px)}.scene .vr.dn em.say::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:#fff}
+.scene .talk{position:absolute;left:8px;top:40px;max-width:58%;font:700 12px/1.25 var(--body);color:#1b1f27;background:#fff;padding:6px 9px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:4;animation:sayin .25s ease-out}
+@keyframes sayin{from{transform:scale(.6);opacity:0}}
+.scene .drft{position:absolute;transform:translate(-50%,6px);font:700 11px var(--body);color:#fff;background:rgba(40,120,255,.85);padding:2px 7px;border-radius:8px;white-space:nowrap;z-index:2}
+.scene .vof{position:absolute;top:8px;font:700 12px var(--body);background:rgba(0,0,0,.6);padding:4px 7px;border-radius:9px;z-index:4;white-space:nowrap}
+.scene .vof.l{left:6px;color:#9ff0c8}.scene .vof.r{right:6px;top:50px}.scene .vof small{opacity:.75;font-size:10px}
 .scene .gap{position:absolute;left:8px;top:6px;font:700 13px var(--body);padding:3px 8px;border-radius:8px;background:var(--s1);opacity:.92}
 .lost{display:flex;gap:12px;align-items:center;background:var(--warnbg);border:2px solid var(--warnbd);color:var(--warntx);border-radius:16px;padding:12px 14px;margin:10px 0 0}
 .lost img{width:58px;height:58px;object-fit:contain;flex:none}
@@ -655,6 +677,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
     <select id="iFs"><option value="1">Sí</option><option value="0">No</option></select>
     <label>Escena viva en las rutas</label>
     <select id="iScene"><option value="1">Sí: hora real, tiempo de tu ciudad y paisaje según la altitud</option><option value="0">No: paisaje fijo</option></select>
+    <label>Arco de zona alrededor de los vatios</label>
+    <select id="iGauge"><option value="1">Sí</option><option value="0">No</option></select>
     <label>Intensidad del tiempo en la escena</label>
     <select id="iWxInt"><option value="2">Normal</option><option value="1">Suave: niebla y lluvia más ligeras</option><option value="0">Solo el cielo: el perfil siempre limpio</option></select>
     <label>Ciudad para el tiempo</label>
@@ -731,8 +755,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
       <div class="pnext" id="pNext" onclick="vuRankTap()"></div>
       <div class="prank" id="pRank" hidden onclick="vuRankTap()"></div>
       <div class="ptile">
+        <svg class="pgauge" id="pGauge" viewBox="0 0 200 102" aria-hidden="true"></svg>
         <div class="zl" id="pZone"></div>
-        <div class="pw" id="pPow">0<small>W</small></div>
+        <div class="pgw"><div class="pw" id="pPow">0<small>W</small></div></div>
         <button class="pmic" id="pMic" onclick="vcTap()" aria-label="Órdenes de voz">🎙</button>
         <div class="frog" id="pFrog"><img id="pFrogImg" src="mascota/saludo.webp" alt=""><b id="pFrogSay"></b></div>
         <div class="pstate" id="pState"></div>
@@ -761,7 +786,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.38.0';
+const VER = '0.39.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1459,6 +1484,7 @@ function vuPace(rv, n){
   const st = vuStage(n), r = vuRoute(n), V = S.vuelta, rnd = rng(V.seed + n * 31 + rv.id.length * 7 + rv.id.charCodeAt(0));
   const form = 1 + (rnd() - .5) * (rv.t === 'todo' ? .08 : .05), base = rv.ftp * st.icf * form;
   const sprints = [[st.sprint - 300, st.sprint], [r.dist - 300, r.dist]].filter(s => s[1] > 0);
+  const atk = vuAtkPlan(rv, n, rnd, sprints);
   const t = [0]; let acc = 0;
   for (let x = 0; x < r.dist; x += 100){
     const x1 = Math.min(r.dist, x + 100), g = (routeEle(r, x1) - routeEle(r, x)) / Math.max(1, x1 - x) * 100;
@@ -1467,9 +1493,25 @@ function vuPace(rv, n){
     if (rv.t === 'rod') f *= st.tipo === 'Contrarreloj' ? 1.03 : g < 2 ? 1.05 : g > 4 ? .93 : 1;
     if (rv.t === 'spr') f *= sprints.some(s => x >= s[0] && x < s[1]) && st.tipo !== 'Contrarreloj' ? 1.7 : g > 5 ? .94 : .985;
     if (rv.t === 'greg' && st.tipo === 'Alta montaña') f *= .97;
-    acc += (x1 - x) / Math.max(.8, eqSpeed(base * f, g, rv.kg)); t.push(Math.round(acc * 10) / 10);
+    for (const a of atk) if (x >= a.x0 && x < a.x1) f *= a.f;
+    acc += (x1 - x) / Math.max(.8, eqSpeed(base * f, g, rv.kg, g < -2 ? TUCK : .32)); t.push(Math.round(acc * 10) / 10);
   }
-  return {t, dur:Math.round(acc)};
+  return {t, dur:Math.round(acc), atk};
+}
+// v0.39: ataques (a), sprints (s) y pájaras (p) de cada rival, fijos para cada Vuelta y etapa
+function vuAtkPlan(rv, n, rnd, sprints){
+  const st = vuStage(n), r = vuRoute(n), out = [], cl = routeClimbs(r), L = r.dist;
+  if (st.tipo === 'Contrarreloj') return out;
+  const put = (x0, len, f, k) => { x0 = Math.max(300, Math.round(x0 / 100) * 100); if (x0 + len < L - 50 || k === 's') out.push({x0, x1:Math.min(L, x0 + len), f, k}); };
+  if (rv.t === 'esc') cl.filter(c => c.x1 - c.x0 >= 800).forEach(c => put(c.x0 + (c.x1 - c.x0) * (.4 + rnd() * .3), 400 + Math.round(rnd() * 3) * 100, 1.22, 'a'));
+  if (rv.t === 'spr') sprints.forEach(([a, b]) => out.push({x0:a, x1:b, f:1, k:'s'}));
+  if (rv.t === 'rod' && rnd() < .65){ for (let k = 0; k < 20; k++){ const x = L * (.35 + rnd() * .5); if (Math.abs(routeGrade(r, x)) < 2 && Math.abs(routeGrade(r, x + 600)) < 2){ put(x, 900 + Math.round(rnd() * 3) * 100, 1.12, 'a'); break; } } }
+  if (rv.t === 'todo' && rnd() < .55){ const c = cl[Math.floor(rnd() * cl.length)]; put(c ? c.x1 - 700 : L * (.5 + rnd() * .3), 500, 1.18, 'a'); }
+  if (rv.t === 'clon' && rv.id === 'yo5' && rnd() < .35) put(L * (.3 + rnd() * .5), 500, 1.15, 'a');
+  // una pájara por etapa: le toca a un rival al azar (no al Gregario), en el último tercio
+  const ids = S.vuelta.riders.filter(x => x.t !== 'greg').map(x => x.id), pr = rng(S.vuelta.seed + n * 53);
+  if (pr() < .6 && ids[Math.floor(pr() * ids.length)] === rv.id) put(L * (.62 + pr() * .2), 1400, .86, 'p');
+  return out;
 }
 const VU_PC = {};
 function vuPaces(n){ const k = S.vuelta.seed + ':' + n; if (!VU_PC[k]) VU_PC[k] = S.vuelta.riders.map(rv => ({rv, pace:vuPace(rv, n)})); return VU_PC[k]; }
@@ -1530,6 +1572,7 @@ function vuPreview(n){
     <div class="kv" style="margin:8px 0"><div><span>Distancia</span><b>${kmTxt(r.dist)}</b></div><div><span>Desnivel +</span><b>${r.gain} m</b></div><div><span>Ganador previsto</span><b>${clock(ps[0].pace.dur)}</b></div></div>
     <div class="small">${st.sprint ? `🟢 Sprint intermedio en el km ${dec(st.sprint / 1000, 1)}. ` : ''}${cl.length ? cl.map(c => `⛰️ ${VU_CAT[c.cat]} en el km ${dec(c.x1 / 1000, 1)} (${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %)`).join('. ') + '.' : 'Sin puertos puntuables.'}</div>
     <div class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><img src="mascota/entrenador.webp" onerror="this.src='mascota/avatar.webp'" style="width:46px;height:46px;object-fit:contain;flex:none" alt=""><div class="small"><b>Brinco:</b> ${st.pre} Favorito: ${ps[0].rv.e} ${esc(ps[0].rv.name)}.</div></div>
+    ${(pl => pl ? `<div style="margin-top:12px"><b>Plan de etapa</b> <span class="small mut">· con tu FTP de ${S.ftp} W</span>${planList(r, pl)}<div class="small" style="margin-top:6px"><b>Brinco:</b> ${planTip(r, pl)}</div></div>` : '')(ROUTE_PACE === 'no' ? null : pacePlan(r, 'max'))}
     <div class="small mut" style="margin-top:8px">Fuera de control si llegas más de un ${Math.round((st.cut - 1) * 100)} % por detrás del ganador: entras con 1 minuto de castigo y sin puntos.</div>
     <button class="btn acc block lg" style="margin-top:12px" onclick="vuRun(${n})">${ICON.play} Correr la etapa ${n}</button></div>`;
 }
@@ -1607,7 +1650,7 @@ function vuMarkers(r, o){
   // o.px y o.ph: tamaño de la caja en píxeles. Cada rival busca un piso libre encima o debajo de la carretera (con un palo hasta su punto);
   // los más cercanos por delante y por detrás llevan escrita la diferencia.
   const {W, X, Y, x0, span, pos} = o, T = P.rec.p.length, bw = o.px || 380, bh = o.ph || 150, LV = 26, B = 24, px = u => u / W * bw;
-  const it = vuPaces(P.vu.n).map(p => { const d = ghostDist(p.pace, T); return {rv:p.rv, d, gap:T - ghostTime(p.pace, P.rDist)}; });
+  const it = vuPaces(P.vu.n).map(p => { const d = ghostDist(p.pace, T); return {rv:p.rv, d, gap:T - ghostTime(p.pace, P.rDist), atk:rvAtkNow(p, d)}; });
   const vis = it.filter(q => q.d >= x0 && q.d <= x0 + span).sort((a, b) => Math.abs(a.d - pos) - Math.abs(b.d - pos));
   const fa = vis.find(q => q.gap > 0), fb = vis.find(q => q.gap <= 0);
   [fa, fb].forEach(q => { if (q) q.chip = 1; });
@@ -1622,8 +1665,11 @@ function vuMarkers(r, o){
     if (lv === undefined){ const host = placed.slice().sort((a, b) => Math.abs(a.u - u) - Math.abs(b.u - u))[0]; if (host) host.more = (host.more || 0) + 1; return; }
     q.u = u; q.lv = lv; q.yp = yp; boxes.push({x0:u - B / 2, x1:u + B / 2 + (q.chip ? 62 : 0), lv}); placed.push(q); });
   let h = '';
-  placed.forEach(q => { const j = jerOf(q.rv.id), ah = q.gap > 0, dn = q.lv < 0;
-    h += `<div class="vr${dn ? ' dn' : ''}" style="left:${(q.u / bw * 100).toFixed(2)}%;top:${(q.yp / bh * 100).toFixed(2)}%;--lv:${Math.abs(q.lv)}"><b${j ? ` style="border-color:${JERSEYS[j].c};background:${JERSEYS[j].c}"` : ''}>${q.rv.e}</b>${q.chip ? `<span class="${ah ? 'ah' : 'bh'}">${ah ? '▲' : '▼'}${clock(Math.abs(q.gap))}${q.more ? ' +' + q.more : ''}</span>` : q.more ? `<span>+${q.more}</span>` : ''}</div>`; });
+  const tk = P.talk && now() < P.talk.until ? P.talk : null; let tkShown = false;
+  placed.forEach(q => { const j = jerOf(q.rv.id), ah = q.gap > 0, dn = q.lv < 0, sy = tk && tk.id === q.rv.id; if (sy) tkShown = true;
+    h += `<div class="vr${dn ? ' dn' : ''}${q.atk ? (q.atk.k === 'p' ? ' paj' : ' atk') : ''}" style="left:${(q.u / bw * 100).toFixed(2)}%;top:${(q.yp / bh * 100).toFixed(2)}%;--lv:${Math.abs(q.lv)}"><b${j ? ` style="border-color:${JERSEYS[j].c};background:${JERSEYS[j].c}"` : ''}>${q.rv.e}</b>${q.chip ? `<span class="${ah ? 'ah' : 'bh'}">${ah ? '▲' : '▼'}${clock(Math.abs(q.gap))}${q.more ? ' +' + q.more : ''}</span>` : q.more ? `<span>+${q.more}</span>` : ''}${sy ? `<em class="say">${esc(tk.txt)}</em>` : ''}</div>`; });
+  if (tk && !tkShown) h += `<div class="talk">${tk.e} «${esc(tk.txt)}»</div>`;
+  if (P.draft && P.draft.f > .3){ const u = px(X(pos)); h += `<div class="drft" style="left:${(u / bw * 100).toFixed(2)}%;top:${(Y(routeEle(r, pos)) / 150 * 100).toFixed(2)}%">🌀 a rueda</div>`; }
   const off = (arr, side) => { if (!arr.length) return ''; const q = arr[0], m = Math.abs(q.d - pos);
     return `<div class="vof ${side}">${side === 'l' ? '◀ ' : ''}${q.rv.e} ${m >= 1000 ? dec(m / 1000, 1) + ' km' : Math.round(m / 10) * 10 + ' m'}${arr.length > 1 ? ` <small>+${arr.length - 1}</small>` : ''}${side === 'r' ? ' ▶' : ''}</div>`; };
   h += off(it.filter(q => q.d < x0).sort((a, b) => b.d - a.d), 'l') + off(it.filter(q => q.d > x0 + span).sort((a, b) => a.d - b.d), 'r');
@@ -1649,13 +1695,58 @@ function brVuelta(){
   if (st.sprint && x > st.sprint - 800 && x < st.sprint - 300) say('s0', 'Sprint intermedio en 500 m: los tres primeros puntúan y bonifican. ¡Prepárate!');
   if (st.sprint && x >= st.sprint && x < st.sprint + 200){ const p = vuRankAt(v.n, st.sprint, vuMyTime(P.rec, st.sprint)).findIndex(q => q.id === 'yo') + 1; say('s1', p <= 4 ? `Pasas ${p}º por el sprint: +${VU_SPR[p - 1]} puntos.` : `Pasas ${p}º por el sprint, sin puntos. Toca guardar.`); }
   v.climbs.forEach((c, i) => {
-    if (x >= c.x0 && x < c.x0 + 150) say('c' + i, `Empieza un puerto de ${VU_CAT[c.cat]}: ${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %.`);
+    if (x >= c.x0 && x < c.x0 + 150 && !P.pace) say('c' + i, `Empieza un puerto de ${VU_CAT[c.cat]}: ${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %.`);
     if (x >= c.x1 && x < c.x1 + 200){ const p = vuRankAt(v.n, c.x1, vuMyTime(P.rec, c.x1)).findIndex(q => q.id === 'yo') + 1, pts = VU_KOM[c.cat][p - 1]; say('k' + i, pts ? `Coronas ${p}º: +${pts} puntos de la montaña.` : `Coronas ${p}º, fuera de los puntos.`); }
   });
   if (x > P.route.dist - 1000) say('f1', L.pos <= 3 ? `Último kilómetro y vas ${L.pos}º: ¡a por la bonificación!` : `Último kilómetro. Vas ${L.pos}º: vacía lo que te quede.`);
-  if (v.last && L.pos < v.last && now() - v.ovAt > 25000 && L.behind){ v.ovAt = now(); brSay(`¡Adelantas a ${L.behind.rv.e} ${L.behind.rv.name}! Ahora vas ${L.pos}º.`); buzz([60, 40, 60]); }
-  else if (v.last && L.pos > v.last && now() - v.ovAt > 25000 && L.ahead){ v.ovAt = now(); brSay(`¡Te ha pasado ${L.ahead.rv.e} ${L.ahead.rv.name}! Vas ${L.pos}º: no le pierdas la rueda.`); buzz([120]); }
+  if (v.last && L.pos < v.last && now() - v.ovAt > 25000 && L.behind){ v.ovAt = now(); brSay(`¡Adelantas a ${L.behind.rv.e} ${L.behind.rv.name}! Ahora vas ${L.pos}º.`); buzz([60, 40, 60]); rvSay(L.behind.rv, 'passed'); }
+  else if (v.last && L.pos > v.last && now() - v.ovAt > 25000 && L.ahead){ v.ovAt = now(); brSay(`¡Te ha pasado ${L.ahead.rv.e} ${L.ahead.rv.name}! Vas ${L.pos}º: no le pierdas la rueda.`); buzz([120]); rvSay(L.ahead.rv, 'pass'); }
   v.last = L.pos;
+  vuAtkWatch(); brDraft(); rvIdle();
+}
+// ---- v0.39: ir a rueda. Rival justo delante (1 a 15 m): hasta un 30 % menos de aire. Solo cambia tu velocidad virtual, no el rodillo.
+function draftNow(){
+  if (!P.vu || P.rDist < 50) return null; const T = P.rec.p.length; let best = null;
+  vuPaces(P.vu.n).forEach(p => { const d = ghostDist(p.pace, T) - P.rDist; if (d > .5 && d <= 15 && (!best || d < best.d)) best = {rv:p.rv, d}; });
+  if (!best) return null; best.f = best.d <= 8 ? 1 : (15 - best.d) / 7; return best;
+}
+function brDraft(){
+  const d = P.draft, v = P.vu; if (!d || d.f < .9) return;
+  v.drAt = v.drAt || {}; if (now() - (v.drAt[d.rv.id] || 0) < 240000 || now() - P.brAt < 15000) return;
+  v.drAt[d.rv.id] = now(); brSay(`🌀 A rueda de ${d.rv.e} ${d.rv.name}: mismos vatios y vas más rápido. En llano se nota mucho; subiendo, casi nada.`);
+}
+// ---- v0.39: ataques de los rivales (vuAtkPlan): aviso si el rival está cerca (menos de 1 minuto)
+function vuAtkWatch(){
+  const v = P.vu, T = P.rec.p.length; v.atkSaid = v.atkSaid || {};
+  vuPaces(v.n).forEach(p => { const d = ghostDist(p.pace, T), gap = T - ghostTime(p.pace, P.rDist);
+    (p.pace.atk || []).forEach(a => { const k = p.rv.id + a.x0; if (v.atkSaid[k] || d < a.x0 || d > a.x0 + 150) return; v.atkSaid[k] = 1;
+      if (Math.abs(gap) > 60) return;
+      const pos = gap > 0 ? 'por delante' : 'por detrás';
+      if (a.k === 'a'){ P.brAt = 0; brSay(`⚡ ¡Ataca ${p.rv.e} ${p.rv.name} ${pos}! Durante ${Math.round((a.x1 - a.x0) / 100) * 100} m irá un ${Math.round((a.f - 1) * 100)} % más fuerte. ${gap > 0 ? 'Si le sigues, no le pierdas la rueda.' : 'Viene a por ti.'}`, null, {key:1}); buzz([80, 40, 80]); rvSay(p.rv, 'atk', 1); }
+      else if (a.k === 'p'){ brSay(`${p.rv.e} ${p.rv.name} ha pinchado de fuerzas ${pos}. ${gap > 0 ? '¡Aprovecha para cazarle!' : 'Uno menos que te persigue.'}`); rvSay(p.rv, 'paj', 1); }
+      else if (a.k === 's' && Math.abs(gap) < 25) rvSay(p.rv, 'spr', 1);
+    }); });
+}
+// ¿está atacando ahora? (para marcarle en el perfil)
+const rvAtkNow = (p, d) => (p.pace.atk || []).find(a => a.k !== 's' && d >= a.x0 && d < a.x1) || null;
+// ---- v0.39: rivales que hablan: frases cortas en una burbuja sobre su cara
+const RV_SAY = {
+  atk:{esc:['¡Aquí se me ve!', 'Esto empina: ¡me voy!'], rod:['¡Todos a mi rueda!', 'Tirón para romper el grupo'], todo:['¡Croac, me voy!'], clon:['¿Me sigues? Soy tú, pero mejor'], spr:['¡Ahora!'], greg:['Voy a tirar un poco']},
+  pass:{esc:['Nos vemos arriba', 'Ligero como una pluma'], rod:['Paso, que voy lanzado'], spr:['Hasta luego, guardo para el sprint'], greg:['Sin prisa, pero sin pausa'], todo:['¡Croac! Te adelanto'], yo3:['Así ibas hace 3 meses'], yo0:['Tu clon dice: ¡vamos!'], yo5:['Con un 5 % más se va mejor']},
+  passed:{esc:['Espera a que empine…'], rod:['Ya te pillaré en el llano'], spr:['Te veo en el sprint'], greg:['Bien llevado'], todo:['¡Así se rueda, croac!'], yo3:['¡Cuánto has mejorado!'], yo0:['Hoy estás mejor que el día 1'], yo5:['Ojo, que me estás ganando']},
+  paj:{all:['Me he quedado vacío…', 'Uf, hoy no es mi día', 'Necesito un bocadillo']},
+  spr:{all:['¡A muerte hasta la raya!', '¡Sprint!']},
+  idle:{esc:['¿Cuándo llega la subida?', 'Yo en llano sufro'], rod:['Qué gusto de llano', 'Relevos, ¿no?'], spr:['Yo espero a la meta'], greg:['Tranquilo, que queda mucho', 'Bebe, que luego no te acuerdas'], todo:['Bebe agua, croac', 'Respira y cadencia'], clon:['Te estoy mirando…', 'Pedalea como yo']}
+};
+function rvSay(rv, ev, force){
+  if (!P.vu || !rv) return; if (!force && now() - (P.talkAt || 0) < 25000) return;
+  const L = RV_SAY[ev]; const a = L[rv.id] || L[rv.t] || L.all || L.clon; if (!a) return;
+  P.talk = {id:rv.id, e:rv.e, txt:a[Math.floor(Math.random() * a.length)], until:now() + 5000}; P.talkAt = now();
+}
+function rvIdle(){
+  if (now() - (P.talkAt || 0) < 150000 || P.rDist < 800) return; const T = P.rec.p.length;
+  const near = vuPaces(P.vu.n).map(p => ({rv:p.rv, g:Math.abs(T - ghostTime(p.pace, P.rDist))})).filter(q => q.g < 20).sort((a, b) => a.g - b.g)[0];
+  if (near) rvSay(near.rv, 'idle');
 }
 const allRoutes = () => ROUTES.concat(FAMOUS_ROUTES, REAL_ROUTES, VAR_ROUTES, GEN_ROUTES, VUELTA_ROUTES);
 // ===== Retos por medallas (v0.20): tiempos calculados con tu FTP de hoy, así que se endurecen cuando mejoras =====
@@ -1700,6 +1791,30 @@ function pacePlan(r, mode, targetT){
     if (ok) lo = mid; else hi = mid; }
   sim = paceSim(segs, lo);
   return {base:lo, segs, t:Math.round(sim.t), wmin:sim.wmin, avg:Math.round(sim.avg), mode};
+}
+// v0.39: plan de etapa por tramos (puertos, llanos y bajadas) con los vatios medios del ritmo de Brinco en cada uno
+function stageSecs(r, pl){
+  if (!pl) return []; if (pl._secs) return pl._secs;
+  const cl = routeClimbs(r), sg = pl.segs, kd = sg.map(q => cl.some(c => q.x >= c.x0 && q.x < c.x1) ? 'up' : q.g < -2 ? 'down' : 'flat');
+  const grp = () => { const o = []; for (let i = 0; i < sg.length;){ let j = i; while (j + 1 < sg.length && kd[j + 1] === kd[i]) j++; o.push({k:kd[i], i0:i, i1:j}); i = j + 1; } return o; };
+  grp().forEach(g => { if (g.k === 'down' && (g.i1 - g.i0 + 1) < 5) for (let i = g.i0; i <= g.i1; i++) kd[i] = 'flat'; });
+  grp().forEach((g, n, A) => { if (g.k === 'flat' && (g.i1 - g.i0 + 1) < 4 && n > 0 && n < A.length - 1 && A[n - 1].k === A[n + 1].k) for (let i = g.i0; i <= g.i1; i++) kd[i] = A[n - 1].k; });
+  let nu = 0;
+  return (pl._secs = grp().map(g => { let ej = 0, tt = 0; for (let i = g.i0; i <= g.i1; i++){ const q = sg[i], w = pl.base * q.f, dt = q.len / Math.max(.8, eqSpeed(w, q.g)); ej += w * dt; tt += dt; }
+    const x0 = sg[g.i0].x, x1 = sg[g.i1].x + sg[g.i1].len, gm = (routeEle(r, x1) - routeEle(r, x0)) / Math.max(1, x1 - x0) * 100;
+    return {k:g.k, x0, x1, g:gm, w:Math.round(ej / Math.max(1, tt) / 5) * 5, t:Math.round(tt), n:g.k === 'up' ? ++nu : 0}; }));
+}
+const SEC_TXT = {up:['⛰️', 'Puerto'], flat:['➡️', 'Llano'], down:['↘️', 'Bajada']};
+const secName = c => c.k === 'up' ? 'Puerto ' + c.n : SEC_TXT[c.k][1];
+const secAt = (secs, x) => secs.find(c => x >= c.x0 && x < c.x1) || secs[secs.length - 1];
+function planList(r, pl){
+  const secs = stageSecs(r, pl); if (!secs.length) return '';
+  return `<div class="plan">${secs.map(c => `<div class="pli"><span class="pk" style="background:${gcol(c.g)}"></span><span class="pn">${SEC_TXT[c.k][0]} ${secName(c)}<small>km ${dec(c.x0 / 1000, 1)}–${dec(c.x1 / 1000, 1)}${c.k !== 'flat' ? ' · ' + dec(c.g) + ' %' : ''}</small></span><b>${c.k === 'down' ? 'recupera' : c.w + ' W'}</b></div>`).join('')}</div>`;
+}
+function planTip(r, pl){
+  const secs = stageSecs(r, pl), ups = secs.filter(c => c.k === 'up'); if (!ups.length) return 'Sin puertos: lleva un ritmo constante y guarda algo para el final.';
+  const last = ups[ups.length - 1], hard = ups.reduce((a, b) => b.w * (b.x1 - b.x0) > a.w * (a.x1 - a.x0) ? b : a);
+  return ups.length > 1 ? `No te vacíes en el primero: el ${secName(hard).toLowerCase()} es el que decide. Sube a ${hard.w} W y en las bajadas recupera.` : `Todo se decide en el puerto: llega fresco y súbelo a ${last.w} W.`;
 }
 const paceAt = (pl, x) => { const s = pl.segs[Math.min(pl.segs.length - 1, Math.floor(x / 100))]; return Math.round(pl.base * s.f / 5) * 5; };
 function paceForRoute(r){
@@ -1842,13 +1957,21 @@ function routeIdx(r, x){ return Math.max(0, Math.min(r.d.length - 1, Math.round(
 const routeGrade = (r, x) => r.g[routeIdx(r, x)];
 const routeEle = (r, x) => r.e[routeIdx(r, x)];
 // velocidad virtual de equilibrio (m/s) para una potencia y pendiente
-function eqSpeed(P_, g, kg){
-  const m = (kg || S.peso || 75) + 9, G = 9.81, crr = .005, cda = .32, rho = 1.2, th = Math.atan(g / 100);
+function eqSpeed(P_, g, kg, cda = .32){
+  const m = (kg || S.peso || 75) + 9, G = 9.81, crr = .005, rho = 1.2, th = Math.atan(g / 100);
   const a = .5 * rho * cda, b = m * G * (crr * Math.cos(th) + Math.sin(th)), c = Math.max(0, P_) * .97;
   const f = v => a * v * v * v + b * v - c;
   let lo = .05, hi = 40; if (f(lo) > 0) return lo;
   for (let k = 0; k < 40; k++){ const mid = (lo + hi) / 2; if (f(mid) > 0) hi = mid; else lo = mid; }
   return lo;
+}
+// v0.39: velocidad con inercia, segundo a segundo. En bajada y con poca fuerza vas acoplado (menos aire); a rueda, un 30 % menos de aire.
+// El rodillo no se entera: solo cambia la velocidad virtual, así que tus vatios siguen siendo los de verdad.
+const TUCK = .24;
+function bikeStep(v, P_, g, dr){
+  const m = (S.peso || 75) + 9, th = Math.atan(g / 100), cda = (g < -2 && P_ < S.ftp * .7 ? TUCK : .32) * (1 - .3 * (dr || 0));
+  const F = Math.max(0, P_) * .97 / Math.max(2, v) - .5 * 1.2 * cda * v * v - m * 9.81 * (.005 * Math.cos(th) + Math.sin(th));
+  return Math.max(0, Math.min(25, v + F / (m * 1.04)));
 }
 function routeETA(r, watts){ let t = 0; for (let i = 1; i < r.d.length; i += 4){ const j = Math.min(r.d.length - 1, i + 3); t += (r.d[j] - r.d[i - 1]) / Math.max(.8, eqSpeed(watts, r.g[i])); } return t; }
 const kmTxt = m => dec(m / 1000, m < 10000 ? 1 : 0) + ' km';
@@ -2557,7 +2680,7 @@ function startSession(wk, sessKey, route, opts){
   Object.assign(P, {
     on:true, wk, route:route || null, mult:(S.todayMult && S.todayMult.date === today() && wk) ? S.todayMult.mult : 1, free:!wk && !route, sessKey:sessKey || null, mode: wk ? (wk.modo || 'erg') : (opts && opts.hr ? 'hr' : 'grade'), hrT:opts && opts.hr || 0, hrOff:0, hrW:0, hrKey:null, hrSince:0, hrAdjWt:0, hrRdy:false, hrMem:{}, hrBad:0, rDist:0, vSpd:0, gain:0, diff:ROUTE_DIFF, gSent:null, gAt:0, grade:0, ergW: Math.round(S.ftp * .6 / 5) * 5,
     wt:0, segI:0, lastSegI:0, running:false, auto:true, manual:false, zero:0,
-    start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, clSaid:null, brRamp:0, lastSent:null, lastChart:0, p3:[],
+    start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, clSaid:null, secI:null, draft:null, talk:null, talkAt:0, brRamp:0, lastSent:null, lastChart:0, p3:[],
     w0:wPrime(), wbal:wPrime(), wLow:0, cutAt:0, origTotal:0, rescN:0, resc:null, edits:0, np4:0, npN:0, ghost:route && ROUTE_GHOST && !VU_RUN ? ghostOf(route.id) : null, gSide:null, brGh:0,
     chal:(() => { if (!route || VU_RUN) return null; const k = ROUTE_CHAL || chalDefault(route); const c = chalByK(k); return c ? Object.assign(chalPace(route, S.ftp * c.f), {k, ftp:S.ftp}) : null; })(), cSide:null, brCh:0, pace:route ? (VU_RUN ? (ROUTE_PACE === 'no' ? null : pacePlan(route, 'max')) : paceForRoute(route)) : null, paceLast:0, brPc:0,
     vu:route && VU_RUN && S.vuelta ? {n:VU_RUN, said:{}, climbs:vuClimbs(route), last:0, ovAt:0} : null,
@@ -3378,7 +3501,15 @@ function brGhost(){
 }
 // v0.27: Brinco avisa cuando el ritmo cambia mucho en los próximos 200 m
 function brPace(){
-  const pl = P.pace; if (!pl || P.rDist < 100 || now() - P.brPc < 60000 || now() - P.brAt < 15000) return;
+  const pl = P.pace; if (!pl) return;
+  if (P.vu){ const secs = stageSecs(P.route, pl), c = secAt(secs, P.rDist), i = secs.indexOf(c);
+    if (i !== P.secI){ const first = P.secI == null; P.secI = i; if (first && P.rDist > 200) return;
+      const len = dec((c.x1 - c.x0) / 1000, 1) + ' km';
+      if (c.k === 'up') brSay(`${secName(c)}: ${len} al ${dec(c.g)} %. Plan: ${c.w} W, sin pasarte al principio.`, 'puerto');
+      else if (c.k === 'down') brSay(`Bajada de ${len}: acóplate, bebe y recupera. La velocidad la pone la cuesta.`);
+      else if (c.x1 - c.x0 >= 800) brSay(`Llano de ${len}: ${c.w} W. ${i < secs.length - 1 && secs[i + 1].k === 'up' ? 'Guarda, que luego sube.' : 'Busca una rueda.'}`); }
+    return; }
+  if (P.rDist < 100 || now() - P.brPc < 60000 || now() - P.brAt < 15000) return;
   const a = paceAt(pl, P.rDist), b = paceAt(pl, P.rDist + 200);
   if (Math.abs(b - a) >= Math.max(25, a * .12)){ P.brPc = now(); brSay(b > a ? `Llega rampa: sube a ${b} W y aguanta.` : `Se suaviza: baja a ${b} W y recupera.`); }
 }
@@ -3576,7 +3707,7 @@ function ergGuard(pw){
 function tick(){
   if (!P.on) return;
   const pw = curPower(), sp = curSpd();
-  P.zero = (pw <= 0 && sp < 1) ? P.zero + 1 : 0;
+  P.zero = (pw <= 0 && sp < 1 && !(P.route && P.running && P.vSpd > 1.5)) ? P.zero + 1 : 0; // v0.39: rodando sin pedalear no se pausa
   if (!P.manual){
     if (P.running && P.zero >= 4){ P.running = false; P.auto = true; }
     else if (!P.running && P.auto && pw > 15){ P.running = true; P.auto = false; if (!P.start) P.start = now(); if (!P.brStart){ P.brStart = 1; brSay(brPick('start')); } }
@@ -3585,8 +3716,8 @@ function tick(){
     const r = P.rec;
     let vs = sp;
     if (P.route){
-      const g = routeGrade(P.route, P.rDist), tgtV = eqSpeed(pw, g);
-      P.vSpd = Math.max(0, P.vSpd + (tgtV - P.vSpd) * .3);
+      const g = routeGrade(P.route, P.rDist), dr = draftNow();
+      P.draft = dr; P.vSpd = bikeStep(P.vSpd, pw, g, dr ? dr.f : 0);
       const e0 = routeEle(P.route, P.rDist); P.rDist = Math.min(P.route.dist, P.rDist + P.vSpd);
       const e1 = routeEle(P.route, P.rDist); if (e1 > e0) P.gain += e1 - e0;
       vs = P.vSpd * 3.6; r.rd.push(Math.round(P.rDist));
@@ -3617,11 +3748,23 @@ function tick(){
   if (P.route) routeGradeSend(false); else { hrTick(); applyTarget(false); }
   render();
 }
+// v0.39: arco de zona alrededor de los vatios: de 0 al 150 % del FTP, con las zonas en tenue, lo que llevas en color y una marca en el FTP
+const GA = v => 180 - Math.min(1.5, Math.max(0, v)) / 1.5 * 180, GP = a => [100 + 94 * Math.cos(a * Math.PI / 180), 98 - 94 * Math.sin(a * Math.PI / 180)];
+const garc = (v0, v1) => { const a0 = GA(v0), a1 = GA(v1), [x0, y0] = GP(a0), [x1, y1] = GP(a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A94 94 0 ${a0 - a1 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+const GZ = [0, .55, .76, .91, 1.06, 1.21, 1.5];
+function gaugeDraw(pw){
+  const el = $('pGauge'); if (!el || S.gauge === 0) { if (el) el.innerHTML = ''; return; }
+  if (!el.dataset.ok){ el.dataset.ok = 1; const [fx, fy] = GP(GA(1)), [ix, iy] = GP(GA(1)).map((c, k) => k ? 98 + (c - 98) * .88 : 100 + (c - 100) * .88);
+    el.innerHTML = GZ.slice(0, -1).map((z, i) => `<path d="${garc(z + .004, GZ[i + 1] - .004)}" stroke="${ZH[i + 1]}" stroke-width="6" fill="none" opacity=".28" stroke-linecap="butt"/>`).join('')
+      + `<path id="pGfill" d="" stroke-width="7" fill="none" stroke-linecap="round"/><line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${(fx + (fx - 100) * .05).toFixed(1)}" y2="${(fy + (fy - 98) * .05).toFixed(1)}" stroke="var(--txt)" stroke-width="2.5" stroke-linecap="round"/><text x="${(ix + (100 - ix) * .13).toFixed(1)}" y="${(iy + (98 - iy) * .13 + 3).toFixed(1)}" text-anchor="middle" style="fill:var(--mut);font:700 9px var(--body)">FTP</text>`; }
+  const f = $('pGfill'), r = pw / S.ftp; f.setAttribute('d', pw > 0 ? garc(0, Math.max(.01, r)) : ''); f.setAttribute('stroke', zcol(Math.max(1, pw)));
+}
 function render(){
   const pw = pw3();
   const tgt = (P.mode === 'erg' || P.wk) ? target() : null;
   $('pPow').innerHTML = pw + '<small>W</small>';
   $('pPow').style.color = pw > 0 ? zcol(pw) : 'var(--txt)';
+  gaugeDraw(pw);
   const z = pw > 0 ? zone(pw / S.ftp) : 0;
   $('pZone').innerHTML = z ? `<i class="tdot" style="background:${ZH[z]};width:10px;height:10px"></i>${ZN[z]}` : '&nbsp;';
   // fondo teñido con la zona: la del objetivo en workouts (estable), la de tu potencia si no
@@ -3634,6 +3777,9 @@ function render(){
   else if (!trainerOn()) st = 'Esperando al rodillo';
   else if (!P.running) st = P.rec.p.length ? 'Pausa automática. Pedalea para seguir' : 'Empieza a pedalear';
   else if (P.atk && P.atk.cur){ const c = P.atk.cur, avg = c.n ? Math.round(c.sum / c.n) : 0; st = `⚔️ ${c.e} ${c.name}: ${avg} / ${c.w} W · ${Math.max(0, c.d - c.n)} s`; }
+  else if (P.route && P.pace && P.vu){ const c = secAt(stageSecs(P.route, P.pace), P.rDist);
+    if (c.k === 'down' || pw <= 0) st = `${c.k === 'down' ? '↘️ Bajada: recupera' : 'Rodando sin pedalear'}${P.vSpd > 8 ? ' · ' + Math.round(P.vSpd * 3.6) + ' km/h' : ''}`;
+    else { const dl = pw - c.w; st = `${SEC_TXT[c.k][0]} ${secName(c)}: ${c.w} W · ${Math.abs(dl) <= 8 ? 'clavado' : (dl > 0 ? '+' : '−') + Math.abs(dl) + ' W'}`; } }
   else if (P.route && P.pace && pw > 0){ const tw = paceAt(P.pace, P.rDist), dl = pw - tw; st = `Brinco: ${tw} W · ${Math.abs(dl) <= 8 ? 'clavado' : (dl > 0 ? '+' : '−') + Math.abs(dl) + ' W'}`; }
   else if (P.route && P.pace) st = 'Brinco: ' + paceAt(P.pace, P.rDist) + ' W';
   else if (P.route && P.diff !== 1) st = 'Dificultad al ' + Math.round(P.diff * 100) + ' %';
@@ -3642,7 +3788,7 @@ function render(){
   else if (P.wk && P.mult !== 1) st = 'Intensidad al ' + Math.round(P.mult * 100) + ' %';
   else if (P.mode === 'erg' && tgt && pw > 0) { const dlt = pw - tgt; st = Math.abs(dlt) <= 5 ? 'En el objetivo' : (dlt > 0 ? '+' : '') + dlt + ' W del objetivo'; }
   $('pState').textContent = st;
-  $('pState').style.color = hrTgt() && P.hrRdy && Math.abs(curHR() - hrTgt()) <= 3 ? 'var(--ok)' : P.atk && P.atk.cur ? (P.atk.cur.n && P.atk.cur.sum / P.atk.cur.n >= P.atk.cur.w * .92 ? 'var(--ok)' : 'var(--warnc)') : /^Brinco: .*clavado/.test(st) ? 'var(--ok)' : /^Brinco: .* [+−]\d/.test(st) ? 'var(--warnc)' : '';
+  $('pState').style.color = hrTgt() && P.hrRdy && Math.abs(curHR() - hrTgt()) <= 3 ? 'var(--ok)' : P.atk && P.atk.cur ? (P.atk.cur.n && P.atk.cur.sum / P.atk.cur.n >= P.atk.cur.w * .92 ? 'var(--ok)' : 'var(--warnc)') : /clavado/.test(st) ? 'var(--ok)' : /^Brinco: .* [+−]\d/.test(st) ? 'var(--warnc)' : '';
   const nxEl = $('pNext'); let soon = false;
   if (P.route) renderRoute();
   else if (P.wk){
@@ -5673,7 +5819,7 @@ function renderCfg(){
   }
   $('iModel').innerHTML = COACH_MODELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); $('iModel').value = S.coachModel; $('iKey').value = S.apiKey; $('iNotes').value = S.coachNotes;
   $('iSrc').value = S.src; $('iSound').value = String(+S.sound); $('iBrinco').value = String(S.brinco == null ? 1 : +S.brinco); $('iErgG').value = String(S.ergGuard === 0 ? 0 : 1); $('iPm').value = String(S.pmUse === 0 ? 0 : 1); $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
-  $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w'; $('iVc').value = String(vcMode()); $('iScene').value = S.scene === 0 ? '0' : '1'; $('iWxInt').value = String(wxInt()); $('iWxCity').value = S.wxCity || 'Salamanca';
+  $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w'; $('iVc').value = String(vcMode()); $('iScene').value = S.scene === 0 ? '0' : '1'; $('iWxInt').value = String(wxInt()); $('iGauge').value = S.gauge === 0 ? '0' : '1'; $('iWxCity').value = S.wxCity || 'Salamanca';
   { const w = S.wx, k = w ? wxKind() : null; $('wxNow').textContent = w ? `Último dato (${new Date(w.at).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}): ${({clear:'despejado', cloud:'nubes', grey:'cubierto', fog:'niebla', drizzle:'llovizna', rain:'lluvia', snow:'nieve', storm:'tormenta'})[k.k]}${w.temp != null ? ', ' + Math.round(w.temp) + ' °C' : ''}. Datos de Open-Meteo.` : 'Datos de Open-Meteo (gratis, sin cuenta). Se piden al empezar una ruta y cada 15 minutos.'; }
   $('iZbg').value = String(S.zoneBg === 0 ? 0 : 1); $('iFs').value = String(S.fullscreen === 0 ? 0 : 1); $('iWp').value = wPrime(); $('cpTxt').textContent = S.cpPct && S.cpPct !== 1 ? 'ahora es ' + cpOf(S.ftp) + ' W' : 'mientras no la estimes es tu FTP';
   $('cbDom').textContent = location.hostname || '(tu dominio)';
@@ -5692,7 +5838,7 @@ function readCfg(){
   S.ftp = Math.round(n('iFtp', S.ftp)); S.peso = n('iPeso', S.peso); S.fcmax = Math.round(n('iFc', S.fcmax)); S.lthr = Math.round(n('iLthr', S.lthr));
   S.apiKey = $('iKey').value.trim(); S.coachModel = $('iModel').value; S.coachNotes = $('iNotes').value.trim();
   S.name = $('iName').value.trim(); S.src = $('iSrc').value; S.sound = +$('iSound').value; S.brinco = +$('iBrinco').value; S.ergGuard = +$('iErgG').value; S.pmUse = +$('iPm').value; S.weekAuto = +$('iWeek').value; S.sid = $('iSid').value.trim(); S.ssec = $('iSsec').value.trim();
-  S.frog = +$('iFrog').value; S.voz = +$('iVoz').value; if ($('iVozName').value) S.vozName = $('iVozName').value; S.vozPitch = +$('iVozPitch').value || 1.35; S.vozRate = +$('iVozRate').value || 1.1; S.adaptOff = $('iAdapt').value === '0'; S.vcMode = +$('iVc').value; S.scene = +$('iScene').value; S.wxInt = +$('iWxInt').value; P.wxKey = null;
+  S.frog = +$('iFrog').value; S.voz = +$('iVoz').value; if ($('iVozName').value) S.vozName = $('iVozName').value; S.vozPitch = +$('iVozPitch').value || 1.35; S.vozRate = +$('iVozRate').value || 1.1; S.adaptOff = $('iAdapt').value === '0'; S.vcMode = +$('iVc').value; S.scene = +$('iScene').value; S.wxInt = +$('iWxInt').value; S.gauge = +$('iGauge').value; P.wxKey = null;
   const oldTss = S.tssSrc || 'w'; S.tssSrc = $('iTss').value;
   S.zoneBg = +$('iZbg').value; S.fullscreen = +$('iFs').value; S.wprime = Math.round(Math.max(3000, Math.min(60000, n('iWp', wPrime()))));
   if (S.ftp !== oldFtp) S.ftpHist.push({date:now(), ftp:S.ftp});
@@ -5701,7 +5847,7 @@ function readCfg(){
   if (S.peso !== oldPeso && trainerOn()) sendUserCfg();
   if (S.tssSrc !== oldTss || S.lthr !== oldL){ if (S.lthr !== oldL && oldL) ACTS.forEach(a => { if (a.tssH != null) a.tssH = Math.round(a.tssH * (oldL / S.lthr) ** 2); }); tssApply(); }
 }
-['iKey', 'iModel', 'iNotes', 'iFtp', 'iPeso', 'iFc', 'iLthr', 'iName', 'iSrc', 'iSound', 'iBrinco', 'iErgG', 'iPm', 'iWeek', 'iSid', 'iSsec', 'iZbg', 'iFs', 'iWp', 'iFrog', 'iVoz', 'iVozName', 'iVozPitch', 'iVozRate', 'iAdapt', 'iTss', 'iVc', 'iScene', 'iWxInt'].forEach(id => $(id).addEventListener('change', () => { readCfg(); toast('Guardado'); }));
+['iKey', 'iModel', 'iNotes', 'iFtp', 'iPeso', 'iFc', 'iLthr', 'iName', 'iSrc', 'iSound', 'iBrinco', 'iErgG', 'iPm', 'iWeek', 'iSid', 'iSsec', 'iZbg', 'iFs', 'iWp', 'iFrog', 'iVoz', 'iVozName', 'iVozPitch', 'iVozRate', 'iAdapt', 'iTss', 'iVc', 'iScene', 'iWxInt', 'iGauge'].forEach(id => $(id).addEventListener('change', () => { readCfg(); toast('Guardado'); }));
 async function exportData(share){
   const acts = []; for (const a of ACTS) acts.push(Object.assign({}, a, {rec:await recLoad(a.id)}));
   const data = {v:2, settings:Object.assign({}, S, {strava:null, ssec:'', apiKey:''}), plan:PLAN, feel:FEEL, custom:CUSTOM, routes:ROUTES, acts};
