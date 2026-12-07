@@ -786,7 +786,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.39.0';
+const VER = '0.40.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1411,8 +1411,9 @@ const FAMOUS_ROUTES = [
 ].map(([id, name, tr, seed, base, info]) => { const r = realClimb(id, name, tr, seed, base, info); r.src = 'mitico'; return r; });
 // ================= MODO VUELTA (v0.29) =================
 // "Vuelta a Salamanca": 6 etapas contra un pelotón virtual hecho con tus datos. Los rivales tienen el FTP fijo
-// desde que empieza la Vuelta: si entrenas y mejoras, les vas ganando. Estado en S.vuelta (va en la copia de seguridad).
-const VU_STAGES = [
+// desde que empieza la carrera: si entrenas y mejoras, les vas ganando. Estado en S.vuelta (va en la copia de seguridad).
+// v0.40: varias carreras por etapas (VU_RACES). S.vuelta.race dice cuál está en marcha (sin campo: Salamanca).
+const VU_STAGES_SAL = [
   {n:1, name:'Salamanca – Ledesma', tipo:'Llana', icf:.84, cut:1.15, sprint:8300, seed:301, base:780,
     tr:[[3,.3],[2,1],[2,-.8],[3,.5],[2,1.5],[2,-1],[2,.2]], pre:'Etapa llana y rápida por la vega del Tormes. Sprint intermedio en el km 8 y llegada al sprint: el Sprinter es el favorito, pero si vas con el grupo hasta el final puedes pelear la bonificación.'},
   {n:2, name:'Béjar – Candelario', tipo:'Media montaña', icf:.86, cut:1.20, sprint:6300, seed:307, base:950,
@@ -1426,8 +1427,38 @@ const VU_STAGES = [
   {n:6, name:'Paseo final: Plaza Mayor', tipo:'Llana', icf:.80, cut:1.15, sprint:5300, seed:337, base:800,
     tr:[[2,.5],[2,-.5],[2,.5],[2,-.5],[2,.3]], pre:'Etapa de fiesta por Salamanca, pero el último sprint de la Vuelta da puntos dobles. Si el maillot verde está en juego, hoy se decide.'}
 ];
-const VUELTA_ROUTES = VU_STAGES.map(st => { const r = genRoute('vu_' + st.n, 'Etapa ' + st.n + ': ' + st.name, st.tr, st.seed, st.base); r.src = 'vuelta'; r.vu = st.n; return r; });
-const vuStage = n => VU_STAGES[n - 1], vuRoute = n => VUELTA_ROUTES[n - 1];
+const VU_RACES = [
+  {id:'sal', name:'Vuelta a Salamanca', e:'🔴', dif:'Completa', d:'La de casa: llano, media montaña, crono, rompepiernas y final en La Covatilla.', stages:VU_STAGES_SAL},
+  {id:'ast', name:'Vuelta a Asturias', e:'⛰️', dif:'Para escaladores', d:'Cinco etapas de montaña: el Naranco, una crono en Gijón, las Cuencas, los Lagos de Covadonga y el Angliru.', stages:[
+    {name:'Oviedo – Alto del Naranco', tipo:'Media montaña', icf:.86, cut:1.20, sprint:4200, seed:401, base:230,
+      tr:[[2,.4],[1.5,1.2],[1,-1],[1.2,1.5],[1,5],[1,6.5],[1,7],[1,5.5],[1,7.5],[.6,4]], pre:'Para abrir boca, el Naranco: casi 6 km al 6 % sin rampas imposibles. Se sube rápido y en grupo, así que busca rueda hasta el último kilómetro.'},
+    {name:'Contrarreloj de Gijón', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:409, base:20,
+      tr:[[2,.2],[1.5,1.2],[1.5,-1],[2,.3],[1,2.5],[1.2,-1.5],[.8,.2]], pre:'Diez kilómetros junto al Cantábrico con un repecho en el Cerro de Santa Catalina. Sin rueda: sal medido, aprieta en la subida y vacíate en la bajada a meta.'},
+    {name:'Rompepiernas de las Cuencas', tipo:'Rompepiernas', icf:.86, cut:1.20, sprint:6800, seed:419, base:300,
+      tr:[[1.2,.8],[.8,7],[.8,-4],[1,.5],[.6,9],[1,-5],[1.2,1],[.7,8],[.9,-4],[1.2,.5],[.5,10],[.8,-3],[1.3,.5]], pre:'Mieres, Langreo y repechos de minero: cortos y muy duros, el último al 10 %. Quien se cebe en el primero lo paga en el último.'},
+    {name:'Lagos de Covadonga', tipo:'Alta montaña', icf:.88, cut:1.25, sprint:2500, seed:431, base:90,
+      tr:[[2,.5],[1,2],[1,6.5],[1,8],[.6,12],[1,7],[.5,-2],[1,6.5],[.6,9],[.5,3]], pre:'Desde Cangas de Onís hasta el lago Enol: la Huesera, por encima del 12 %, a mitad de subida, y luego un respiro antes del último tirón. No te vacíes en la Huesera.'},
+    {name:'Etapa reina: el Angliru', tipo:'Alta montaña', icf:.88, cut:1.30, sprint:2200, seed:443, base:350,
+      tr:[[2,.5],[1,2],[1,6],[1,9.5],[.4,13],[.3,18],[.4,15],[.3,21],[.3,17],[.4,10],[.3,3]], pre:'La más dura de Umbral: después de un kilómetro de aproximación y otro de rampa, rampas del 15 al 21 %. Aquí nadie va a rueda: sube con la cabeza, que el que se pasa en Cobayos se para en la Cueña les Cabres.'}
+  ]},
+  {id:'pla', name:'Ruta de la Plata', e:'🌾', dif:'Para rodadores', d:'Cuatro etapas por la vieja calzada romana: llanos rápidos, una crono en Mérida, el puerto de Béjar y sprint final en Sevilla.', stages:[
+    {name:'Zamora – Salamanca', tipo:'Llana', icf:.84, cut:1.15, sprint:9000, seed:503, base:650,
+      tr:[[3,.2],[2.5,-.4],[2,.8],[3,-.2],[2,.5],[2.5,-.3],[2,.2]], pre:'Diecisiete kilómetros por la meseta, casi sin una cuesta. Se va rapidísimo en grupo: no te despegues de la rueda y guarda algo para el sprint del km 9 y para la llegada.'},
+    {name:'Puerto de Béjar', tipo:'Media montaña', icf:.86, cut:1.20, sprint:3800, seed:509, base:780,
+      tr:[[2,.6],[2,1.5],[1.2,-2.2],[1.5,3.5],[1.5,4.5],[1,5.5],[1.3,-4],[1.5,.5]], pre:'La única montaña de la Ruta: el puerto de Béjar por la vieja N-630, cuatro kilómetros tendidos y sin rampas. El Rodador sufrirá; tú, si subes regular, puedes dejarle aquí.'},
+    {name:'Contrarreloj de Mérida', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:521, base:220,
+      tr:[[2,.3],[2,-.3],[2,.6],[2,-.5],[2,.4],[1.6,-.2]], pre:'Doce kilómetros llanos entre el puente romano y el teatro. Una crono de motor puro, sin un sitio donde esconderse: ritmo constante cerca del umbral y vacíate al final.'},
+    {name:'Gran final en Sevilla', tipo:'Llana', icf:.82, cut:1.15, sprint:7500, seed:537, base:40,
+      tr:[[2.5,.3],[2.5,-.4],[2,.2],[2.5,-.2],[2.5,.3],[2.5,-.3],[2,0]], pre:'Llegada a Sevilla por la vega del Guadalquivir. El último sprint da puntos dobles: si el maillot verde está en juego, hoy se decide.'}
+  ]}
+];
+VU_RACES.forEach(R => {
+  R.stages.forEach((st, i) => { st.n = i + 1; st.last = i === R.stages.length - 1; });
+  R.routes = R.stages.map(st => { const r = genRoute(R.id === 'sal' ? 'vu_' + st.n : 'vu_' + R.id + '_' + st.n, 'Etapa ' + st.n + ': ' + st.name, st.tr, st.seed, st.base); r.src = 'vuelta'; r.vu = st.n; r.vuRace = R.id; return r; });
+});
+const VUELTA_ROUTES = [].concat(...VU_RACES.map(R => R.routes));
+const vuRace = id => VU_RACES.find(R => R.id === (id || (S.vuelta && S.vuelta.race) || 'sal')) || VU_RACES[0];
+const vuStage = n => vuRace().stages[n - 1], vuRoute = n => vuRace().routes[n - 1], vuN = () => vuRace().stages.length;
 // ---- v0.31: maillots. Imágenes en mascota/maillot_<k>.webp (cuerpo entero) y mascota/avatar_<k>.webp (cara); si faltan, aro de color
 const JERSEYS = {rojo:{c:'#e3262f', n:'maillot rojo', t:'líder de la general', e:'🔴'}, montana:{c:'#2f6fe0', n:'maillot de lunares', t:'líder de la montaña', e:'⛰️'},
   verde:{c:'#21b35a', n:'maillot verde', t:'líder por puntos', e:'🟢'}, combativo:{c:'#ff4d4d', n:'dorsal rojo', t:'el más combativo', e:'🎽'}};
@@ -1460,7 +1491,7 @@ function vuClimbs(r){
 }
 const VU_CAT = {E:'Especial', 1:'1ª', 2:'2ª', 3:'3ª'};
 const VU_KOM = {E:[20, 15, 12, 10, 8, 6, 4, 2], 1:[10, 8, 6, 4, 2, 1], 2:[5, 3, 2, 1], 3:[3, 2, 1]};
-const vuFinPts = st => st.tipo === 'Llana' ? (st.n === 6 ? [50, 40, 32, 28, 24, 20, 16, 12, 8] : [25, 20, 16, 14, 12, 10, 8, 6, 4]) : st.tipo === 'Contrarreloj' ? [10, 8, 6, 4, 2] : [15, 12, 10, 8, 6, 4, 2];
+const vuFinPts = st => st.tipo === 'Llana' ? (st.last ? [50, 40, 32, 28, 24, 20, 16, 12, 8] : [25, 20, 16, 14, 12, 10, 8, 6, 4]) : st.tipo === 'Contrarreloj' ? [10, 8, 6, 4, 2] : [15, 12, 10, 8, 6, 4, 2];
 const VU_SPR = [10, 6, 4, 2], VU_BON = [10, 6, 4], VU_BON_SPR = [3, 2, 1];
 function vuMe(){ return {id:'yo', name:S.name || 'Tú', e:'🫵', me:true}; }
 function vuNewRiders(){
@@ -1470,7 +1501,7 @@ function vuNewRiders(){
   const R = (id, name, e, ftp, kg, t, d) => ({id, name, e, ftp:Math.round(ftp), kg:Math.round(kg * 10) / 10, t, d});
   return [
     R('yo3', 'Tú hace 3 meses', '🕰️', Math.min(f3, f0 * .99), k3, 'clon', 'Tu FTP y tu peso de hace 3 meses'),
-    R('yo0', 'Tu clon', '🪞', f0, k0, 'clon', 'Tú el día que empezó la Vuelta'),
+    R('yo0', 'Tu clon', '🪞', f0, k0, 'clon', 'Tú el día que empezó la carrera'),
     R('yo5', 'Tú +5 %', '⚡', f0 * 1.05, k0, 'clon', 'Tu clon con un 5 % más de FTP'),
     R('brinco', 'Brinco', '🐸', f0 * 1.02, k0 - 2, 'todo', 'Completo, y cada día con una forma distinta'),
     R('esc', 'El Escalador', '🐐', f0 * .93, k0 - 9, 'esc', 'Ligero: vuela cuando sube del 4 %'),
@@ -1514,18 +1545,26 @@ function vuAtkPlan(rv, n, rnd, sprints){
   return out;
 }
 const VU_PC = {};
-function vuPaces(n){ const k = S.vuelta.seed + ':' + n; if (!VU_PC[k]) VU_PC[k] = S.vuelta.riders.map(rv => ({rv, pace:vuPace(rv, n)})); return VU_PC[k]; }
+function vuPaces(n){ const k = vuRace().id + ':' + S.vuelta.seed + ':' + n; if (!VU_PC[k]) VU_PC[k] = S.vuelta.riders.map(rv => ({rv, pace:vuPace(rv, n)})); return VU_PC[k]; }
 // tus tiempos de paso: primer segundo en que tu distancia llega a x
 function vuMyTime(rec, x){ const rd = rec.rd; for (let i = 0; i < rd.length; i++) if (rd[i] >= x - 1) return i + 1; return null; }
 // clasifica a todos en un punto: [{id, t}] ordenado
 function vuRankAt(n, x, myT){ const a = vuPaces(n).map(p => ({id:p.rv.id, t:ghostTime(p.pace, x)})); if (myT != null) a.push({id:'yo', t:myT}); return a.sort((p, q) => p.t - q.t); }
-function vuStart(){
-  if (S.vuelta && !S.vuelta.done && !confirm('Ya tienes una Vuelta en marcha. ¿Empezar otra desde cero?')) return;
-  S.vuelta = {seed:Math.floor(Math.random() * 1e6), started:now(), ftp0:S.ftp, kg0:S.peso, riders:vuNewRiders(), res:{}, done:false};
-  saveS(); toast('¡Arranca la Vuelta a Salamanca!'); openVuelta();
+function vuStart(id){
+  if (S.vuelta && !S.vuelta.done && !confirm('Ya tienes la ' + vuRace().name + ' en marcha. ¿Dejarla y empezar otra desde cero?')) return;
+  S.vuelta = {race:id, seed:Math.floor(Math.random() * 1e6), started:now(), ftp0:S.ftp, kg0:S.peso, riders:vuNewRiders(), res:{}, done:false};
+  VU_PICK = null; saveS(); toast('¡Arranca la ' + vuRace().name + '!'); openVuelta();
 }
-function vuQuit(){ if (!confirm('¿Abandonar la Vuelta? Se pierde la clasificación.')) return; S.vuelta = null; saveS(); closeSheet(); renderHome(); toast('Vuelta abandonada'); }
-const vuNext = () => { const V = S.vuelta; if (!V) return null; for (let n = 1; n <= 6; n++) if (!V.res[n]) return n; return null; };
+function vuQuit(){ if (!confirm('¿Abandonar la ' + vuRace().name + '? Se pierde la clasificación.')) return; S.vuelta = null; VU_PICK = null; saveS(); closeSheet(); renderHome(); toast('Carrera abandonada'); }
+const vuNext = () => { const V = S.vuelta; if (!V) return null; for (let n = 1; n <= vuN(); n++) if (!V.res[n]) return n; return null; };
+// v0.40: palmarés de carreras terminadas (S.vuPalm)
+function vuPalmAdd(){
+  const V = S.vuelta, sd = vuStandings(), me = L => L.findIndex(x => x.rv.me) + 1;
+  const jer = [['rojo', sd.gc], ['verde', sd.pts], ['montana', sd.kom]].filter(j => j[1][0].rv.me).map(j => j[0]);
+  S.vuPalm = (S.vuPalm || []).concat([{race:vuRace().id, date:now(), pos:me(sd.gc), of:sd.gc.length, jer, ftp0:V.ftp0, ftp:S.ftp}]);
+}
+const vuBest = id => (S.vuPalm || []).filter(p => p.race === id).sort((a, b) => a.pos - b.pos)[0];
+let VU_PICK = null;
 // resultado de una etapa al terminarla (P.vu activo)
 function vuFinish(meta, rec){
   const n = P.vu.n, st = vuStage(n), r = vuRoute(n), V = S.vuelta;
@@ -1538,14 +1577,14 @@ function vuFinish(meta, rec){
   // combatividad: tú, si has ido más del 15 % del tiempo por encima del FTP; si no, un rival al azar (fijo por etapa)
   const over = rec.p.filter(w => w > S.ftp).length / rec.p.length;
   res.comb = over >= .15 ? 'yo' : V.riders[Math.floor(rng(V.seed + n * 101)() * V.riders.length)].id; res.over = Math.round(over * 100);
-  V.res[n] = res; if (n === 6) V.done = true; saveS();
-  meta.vu = {n}; saveActs();
+  V.res[n] = res; if (n === vuN() && !V.done){ V.done = true; vuPalmAdd(); } saveS();
+  meta.vu = {n, race:vuRace().id}; saveActs();
 }
 // clasificaciones acumuladas
 function vuStandings(){
   const V = S.vuelta, all = [vuMe()].concat(V.riders), T = {};
   all.forEach(rv => T[rv.id] = {rv, t:0, pts:0, kom:0, ott:0, wins:0, comb:0});
-  for (let n = 1; n <= 6; n++){ const R = V.res[n]; if (!R) continue; const st = vuStage(n);
+  for (let n = 1; n <= vuN(); n++){ const R = V.res[n]; if (!R) continue; const st = vuStage(n);
     R.fin.forEach((p, i) => { const x = T[p.id]; x.t += p.t - (VU_BON[i] || 0); if (!(p.id === 'yo' && R.ott)) x.pts += vuFinPts(st)[i] || 0; if (!i) x.wins++; });
     if (R.ott) T.yo.t += 60;
     (R.spr || []).forEach((id, i) => { if (!(id === 'yo' && R.ott)) T[id].pts += VU_SPR[i] || 0; T[id].t -= VU_BON_SPR[i] || 0; });
@@ -1567,7 +1606,7 @@ function vuTable(sd){
 }
 function vuPreview(n){
   const st = vuStage(n), r = vuRoute(n), cl = vuClimbs(r), ps = vuPaces(n).slice().sort((a, b) => a.pace.dur - b.pace.dur);
-  return `<div class="card" style="margin:12px 0"><div class="small mut">Etapa ${n} de 6 · ${st.tipo}</div><b style="font-size:19px">${esc(st.name)}</b>
+  return `<div class="card" style="margin:12px 0"><div class="small mut">Etapa ${n} de ${vuN()} · ${st.tipo}</div><b style="font-size:19px">${esc(st.name)}</b>
     <div style="margin-top:10px;background:var(--viz);border-radius:12px;padding:6px 4px 2px">${kmProfileSVG(r)}</div>
     <div class="kv" style="margin:8px 0"><div><span>Distancia</span><b>${kmTxt(r.dist)}</b></div><div><span>Desnivel +</span><b>${r.gain} m</b></div><div><span>Ganador previsto</span><b>${clock(ps[0].pace.dur)}</b></div></div>
     <div class="small">${st.sprint ? `🟢 Sprint intermedio en el km ${dec(st.sprint / 1000, 1)}. ` : ''}${cl.length ? cl.map(c => `⛰️ ${VU_CAT[c.cat]} en el km ${dec(c.x1 / 1000, 1)} (${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %)`).join('. ') + '.' : 'Sin puertos puntuables.'}</div>
@@ -1578,41 +1617,50 @@ function vuPreview(n){
 }
 function vuBanner(){
   const V = S.vuelta, n = vuNext();
-  if (!V) return `<div class="card" onclick="openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">🔴</div><div style="flex:1;min-width:0"><b>Vuelta a Salamanca</b><div class="small mut">6 etapas contra un pelotón hecho con tus datos. Maillots, sprints y puertos.</div></div><b style="color:var(--acc)">›</b></div>`;
+  if (!V) return `<div class="card" onclick="VU_PICK=null;openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">🔴</div><div style="flex:1;min-width:0"><b>Carreras por etapas</b><div class="small mut">${VU_RACES.length} vueltas contra un pelotón hecho con tus datos: ${VU_RACES.map(R => R.name.replace('Vuelta a ', '')).join(', ')}. Maillots, sprints y puertos.</div></div><b style="color:var(--acc)">›</b></div>`;
   const sd = vuStandings(), g = sd.gc.findIndex(x => x.rv.me) + 1;
-  return `<div class="card" onclick="openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">${g === 1 && sd.n ? '🔴' : '🚴'}</div><div style="flex:1;min-width:0"><b>Vuelta a Salamanca${V.done ? ': terminada' : ''}</b><div class="small mut">${V.done ? 'Acabaste ' + g + 'º en la general' : 'Toca la etapa ' + n + ': ' + esc(vuStage(n).name) + (sd.n ? ' · vas ' + g + 'º' : '')}</div></div><b style="color:var(--acc)">›</b></div>`;
+  return `<div class="card" onclick="openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">${g === 1 && sd.n ? '🔴' : vuRace().e}</div><div style="flex:1;min-width:0"><b>${vuRace().name}${V.done ? ': terminada' : ''}</b><div class="small mut">${V.done ? 'Acabaste ' + g + 'º en la general' : 'Toca la etapa ' + n + ': ' + esc(vuStage(n).name) + (sd.n ? ' · vas ' + g + 'º' : '')}</div></div><b style="color:var(--acc)">›</b></div>`;
 }
 function vuRun(n){ VU_RUN = n; closeSheet(); startSession(null, null, vuRoute(n)); }
 let VU_RUN = null;
 function openVuelta(){
   const V = S.vuelta;
+  if (!V && !VU_PICK){
+    const pal = (S.vuPalm || []).slice().reverse();
+    openSheet(`<h2>carreras por etapas</h2><div class="small mut" style="margin-top:-4px">Elige una. Solo puedes llevar una a la vez.</div>
+      ${VU_RACES.map(R => { const b = vuBest(R.id), kms = R.routes.reduce((a, r) => a + r.dist, 0), gain = R.routes.reduce((a, r) => a + r.gain, 0);
+        return `<div class="card" onclick="VU_PICK='${R.id}';openVuelta()" style="cursor:pointer;margin:10px 0;display:flex;gap:12px;align-items:center"><div style="font-size:34px">${R.e}</div><div style="flex:1;min-width:0"><b style="font-size:17px">${R.name}</b><div class="small mut">${R.stages.length} etapas · ${dec(kms / 1000, 0)} km · ${gain} m + · ${R.dif}</div><div class="small" style="margin-top:3px">${R.d}</div>${b ? `<div class="small" style="margin-top:3px">🏅 Tu mejor puesto: <b>${b.pos}º</b>${b.jer.length ? ' · ' + b.jer.map(k => JERSEYS[k].e).join(' ') : ''}</div>` : ''}</div><b style="color:var(--acc)">›</b></div>`; }).join('')}
+      ${pal.length ? `<h3 style="margin-top:14px">palmarés</h3>${pal.map(p => `<div class="pr"><span>${vuRace(p.race).e} ${esc(vuRace(p.race).name)}<div class="small mut">${fdm(p.date)} · FTP de ${p.ftp0} a ${p.ftp} W</div></span><span style="text-align:right"><b style="font-size:18px">${p.pos === 1 ? '🏆 ' : ''}${p.pos}º</b><div class="small">${p.jer.map(k => JERSEYS[k].e).join(' ')}</div></span></div>`).join('')}` : ''}`);
+    return;
+  }
   if (!V){
-    const rs = vuNewRiders();
-    openSheet(`<h2>Vuelta a Salamanca</h2><div class="small mut" style="margin-top:-4px">6 etapas · una por semana, el día que quieras</div>
-      <p>Corres contra un pelotón virtual hecho con tus datos. Sus FTP quedan fijos el día que empieza la Vuelta: si entrenas y mejoras durante estas semanas, les irás ganando.</p>
+    const rs = vuNewRiders(), RC = vuRace(VU_PICK), RR = RC.routes;
+    openSheet(`<button class="btn sm ghost" onclick="VU_PICK=null;openVuelta()" style="margin-bottom:6px">‹ Otras carreras</button><h2>${RC.e} ${RC.name}</h2><div class="small mut" style="margin-top:-4px">${RC.stages.length} etapas · una por semana, el día que quieras</div>
+      <div class="card" style="margin:10px 0">${RC.stages.map((st, i) => `<div class="pr"><span><span style="font-weight:700">${st.n}.</span> ${esc(st.name)}<div class="small mut">${st.tipo}</div></span><span class="small" style="text-align:right;white-space:nowrap">${kmTxt(RR[i].dist)}<div class="mut">${RR[i].gain} m +</div></span></div>`).join('')}</div>
+      <p>Corres contra un pelotón virtual hecho con tus datos. Sus FTP quedan fijos el día que empieza la carrera: si entrenas y mejoras durante estas semanas, les irás ganando.</p>
       <div class="card" style="margin:10px 0">${rs.map(r => `<div class="pr"><span>${r.e} <span style="font-weight:700;font-size:16px">${esc(r.name)}</span><div class="small mut">${esc(r.d)}</div></span><span style="text-align:right;flex:none"><b style="font-size:18px;white-space:nowrap">${r.ftp} W</b><div class="small mut">${dec(r.ftp / r.kg, 2)} W/kg</div></span></div>`).join('')}</div>
       <div class="small">🔴 <b>General</b>: suma de tiempos con bonificaciones de 10, 6 y 4 s en meta y 3, 2 y 1 s en los sprints.<br>🟢 <b>Puntos</b>: sprints intermedios y llegadas (el último día, dobles).<br>⛰️ <b>Montaña</b>: puntos al coronar cada puerto según su categoría.<br>🎽 <b>Combatividad</b>: para quien más tiempo va por encima del umbral.</div>
       <div class="small mut" style="margin-top:8px">Durante la etapa verás tu puesto en directo y a tus rivales en el perfil. No hace falta que pase una semana entre etapas: es lo recomendado.</div>
-      <button class="btn acc block lg" style="margin-top:14px" onclick="vuStart()">Empezar la Vuelta</button>`);
+      <button class="btn acc block lg" style="margin-top:14px" onclick="vuStart('${RC.id}')">Empezar la ${RC.name}</button>`);
     return;
   }
   const sd = vuStandings(), n = vuNext(), me = x => x.findIndex(y => y.rv.me) + 1;
   const jer = [['🔴', 'General', sd.gc], ['🟢', 'Puntos', sd.pts], ['⛰️', 'Montaña', sd.kom]];
-  const stages = VU_STAGES.map(st => { const R = V.res[st.n]; if (!R) return `<div class="pr"><span class="mut">Etapa ${st.n}: ${esc(st.name)}</span><span class="mut">${st.n === n ? 'siguiente' : ''}</span></div>`;
+  const stages = vuRace().stages.map(st => { const R = V.res[st.n]; if (!R) return `<div class="pr"><span class="mut">Etapa ${st.n}: ${esc(st.name)}</span><span class="mut">${st.n === n ? 'siguiente' : ''}</span></div>`;
     const pos = R.fin.findIndex(p => p.id === 'yo') + 1;
     return `<div class="pr" onclick="showAct(${R.actId})" style="cursor:pointer"><span style="font-size:15px"><span style="font-weight:700">Etapa ${st.n}</span>: ${esc(st.name)}<div class="small mut">Gana ${vuName(R.fin[0].id)}${R.comb === 'yo' ? ' · 🎽 combativo' : ''}${R.ott ? ' · fuera de control' : ''}</div></span><span><b style="font-size:20px">${pos}º</b></span></div>`; }).join('');
-  openSheet(`<h2>Vuelta a Salamanca</h2><div class="small mut" style="margin-top:-4px">${V.done ? 'Terminada' : 'Etapa ' + n + ' de 6'} · empezó el ${fdm(V.started)} con ${V.ftp0} W · ahora tienes ${S.ftp} W</div>
+  openSheet(`<h2>${vuRace().e} ${vuRace().name}</h2><div class="small mut" style="margin-top:-4px">${V.done ? 'Terminada' : 'Etapa ' + n + ' de ' + vuN()} · empezó el ${fdm(V.started)} con ${V.ftp0} W · ahora tienes ${S.ftp} W</div>
     ${V.done ? vuFinal(sd) : ''}
     ${(() => { const js = vuJerseys().yo || []; return js.length ? `<div class="card" style="margin:12px 0;display:flex;gap:12px;align-items:center;border:2px solid ${JERSEYS[js[0]].c}">${jerImg(js[0], 92)}<div><b style="font-size:17px">Llevas el ${JERSEYS[js[0]].n}</b><div class="small mut">${js.map(k => JERSEYS[k].e + ' ' + JERSEYS[k].t).join(' · ')}</div></div></div>` : ''; })()}
     <div class="kv" style="margin:12px 0">${jer.map(([e, t, L]) => `<div><span>${e} ${t}</span><b style="font-size:15px">${sd.n ? vuName(L[0].rv.id) : '--'}</b><span class="small mut">tú, ${me(L)}º</span></div>`).join('')}</div>
     ${n ? vuPreview(n) : ''}
     ${sd.n ? `<h3>Clasificaciones</h3>${vuTable(sd)}` : ''}
     <h3 style="margin-top:14px">Etapas</h3>${stages}
-    <button class="btn ${V.done ? 'acc' : 'ghost'} block" style="margin-top:16px" onclick="${V.done ? 'S.vuelta=null;saveS();openVuelta()' : 'vuQuit()'}">${V.done ? 'Preparar otra Vuelta' : 'Abandonar la Vuelta'}</button>`);
+    <button class="btn ${V.done ? 'acc' : 'ghost'} block" style="margin-top:16px" onclick="${V.done ? 'S.vuelta=null;VU_PICK=null;saveS();openVuelta()' : 'vuQuit()'}">${V.done ? 'Elegir otra carrera' : 'Abandonar la carrera'}</button>`);
 }
 function vuFinal(sd){
   const p = sd.gc.findIndex(x => x.rv.me) + 1, mine = [['🔴', 'General', sd.gc], ['🟢', 'Puntos', sd.pts], ['⛰️', 'Montaña', sd.kom]].filter(j => j[2][0].rv.me);
-  const txt = `Vuelta a Salamanca en Umbral: ${p}º en la general${mine.length ? ', ' + mine.map(j => j[0] + ' ' + j[1]).join(', ') : ''}. FTP de ${S.vuelta.ftp0} a ${S.ftp} W.`;
+  const txt = `${vuRace().name} en Umbral: ${p}º en la general${mine.length ? ', ' + mine.map(j => j[0] + ' ' + j[1]).join(', ') : ''}. FTP de ${S.vuelta.ftp0} a ${S.ftp} W.`;
   return `<div class="card" style="margin:12px 0;text-align:center;border:2px solid var(--acc)"><div style="font-size:44px">${p === 1 ? '🏆' : p <= 3 ? ['🥇', '🥈', '🥉'][p - 1] : '🚴'}</div>
     <b style="font:700 26px/1.1 var(--num)">${p}º en la general</b><div class="small mut" style="margin-top:4px">${mine.length ? 'Maillots: ' + mine.map(j => j[0] + ' ' + j[1]).join(' · ') : 'Sin maillot esta vez'} · FTP de ${S.vuelta.ftp0} a ${S.ftp} W</div>
     <button class="btn sm" style="margin-top:10px" onclick="navigator.share ? navigator.share({text:${JSON.stringify(txt).replace(/"/g, '&quot;')}}).catch(()=>{}) : (navigator.clipboard.writeText(${JSON.stringify(txt).replace(/"/g, '&quot;')}), toast('Copiado'))">Compartir</button></div>`;
@@ -1620,8 +1668,8 @@ function vuFinal(sd){
 // tarjeta en el análisis de la sesión
 function vuActCard(a){
   const V = S.vuelta, n = a.vu.n;
-  if (a.vu.dnf) return `<div class="card" style="margin:12px 0"><b>Vuelta: etapa ${n} sin terminar</b><div class="small mut">Para que cuente tienes que llegar a meta. La etapa sigue abierta.</div></div>`;
-  const R = V && V.res[n]; if (!R || R.actId !== a.id) return '';
+  if (a.vu.dnf) return `<div class="card" style="margin:12px 0"><b>${vuRace(a.vu.race).name}: etapa ${n} sin terminar</b><div class="small mut">Para que cuente tienes que llegar a meta. La etapa sigue abierta.</div></div>`;
+  const R = V && (a.vu.race || 'sal') === vuRace().id && V.res[n]; if (!R || R.actId !== a.id) return '';
   const pos = R.fin.findIndex(p => p.id === 'yo') + 1, sd = vuStandings(), g = sd.gc.findIndex(x => x.rv.me) + 1, w = R.fin[0];
   const myT = R.fin[pos - 1].t;
   return `<div class="card" style="margin:12px 0;border:1px solid var(--acc)"><b style="font-size:17px">${pos === 1 ? '🏆 ¡Ganas la etapa ' + n + '!' : 'Etapa ' + n + ': llegas ' + pos + 'º'}</b>
@@ -1630,7 +1678,7 @@ function vuActCard(a){
     <div class="small" style="margin-top:8px">${R.spr ? '🟢 Sprint: ' + R.spr.slice(0, 3).map(vuName).join(', ') + '. ' : ''}${R.koms.length ? '⛰️ ' + R.koms.map(k => VU_CAT[k.cat] + ': ' + vuName(k.ids[0])).join(', ') + '. ' : ''}🎽 Combativo: ${vuName(R.comb)}${R.comb === 'yo' ? ' (' + R.over + ' % por encima del FTP)' : ''}.</div>
     ${(() => { const js = vuJerseys().yo || []; return js.length && n === Math.max(...Object.keys(V.res).map(Number)) ? `<div style="display:flex;gap:12px;align-items:center;margin-top:10px">${jerImg(js[0], 84)}<div class="small"><b style="font-size:15px">¡Te pones el ${JERSEYS[js[0]].n}!</b><br>${js.map(k => JERSEYS[k].t).join(', ')}</div></div>` : ''; })()}
     <div class="small" style="margin-top:6px">General: vas <b>${g}º</b>${g > 1 ? ', a ' + clock(Math.round(sd.gc[g - 1].t - sd.gc[0].t)) + ' del líder' : ' ¡y llevas el maillot rojo! 🔴'}.</div>
-    <button class="btn sm" style="margin-top:10px" onclick="openVuelta()">Ver la Vuelta</button></div>`;
+    <button class="btn sm" style="margin-top:10px" onclick="openVuelta()">Ver la ${vuRace().name}</button></div>`;
 }
 // ---- en directo
 function vuLive(){
@@ -4834,7 +4882,7 @@ function weekExtra(ws){
   if (w.atk[1]) out.push(`Ataques sorpresa: siguió ${w.atk[0]} de ${w.atk[1]}.`);
   if (w.decs.length) out.push(`Desacople aeróbico en rodajes regulares: ${w.decs.map(d => dec(d) + ' %').join(', ')} (por debajo del 5 % es bueno).`);
   try { const r = retosMes(); out.push(`Retos de ${r.mes}: ${r.items.map(i => i.n + ' (' + i.fmt(i.v) + ')').join('; ')}.`); } catch(e){}
-  if (S.vuelta){ const sd = vuStandings(); if (sd.n) out.push(`Vuelta a Salamanca: ${sd.n} de 6 etapas, va ${sd.gc.findIndex(x => x.rv.me) + 1}º en la general${(vuJerseys().yo || []).length ? ' y lleva el ' + JERSEYS[vuJerseys().yo[0]].n : ''}.`); }
+  if (S.vuelta){ const sd = vuStandings(); if (sd.n) out.push(`${vuRace().name}: ${sd.n} de ${vuN()} etapas, va ${sd.gc.findIndex(x => x.rv.me) + 1}º en la general${(vuJerseys().yo || []).length ? ' y lleva el ' + JERSEYS[vuJerseys().yo[0]].n : ''}.`); }
   if (PLAN && PLAN.id === 'afina') out.push('Está con el Plan afinamiento (bajar peso sin perder forma).');
   return out.join(' ') + ' Menciona en una frase lo más destacado de estos datos.';
 }
@@ -4878,7 +4926,7 @@ async function weeklyReport(force){
   weeklyBusy = false; renderWeekCard();
   if ($('sHome').classList.contains('on')) renderHome();
 }
-function setMascot(){ const el = $('mascot'); if (!el) return; const st = mascotState(); let m = st; const j = S.vuelta ? jerOf('yo') : null; if (j && JERF_OK[j] && m !== 'descanso') m = 'maillot_' + j; const src = 'mascota/' + m + '.webp'; if (!el.src.endsWith(src)) el.src = src; el.dataset.m = st; $('hSay').textContent = m !== st ? `¡Llevas el ${JERSEYS[j].n} de la Vuelta! ${homeSay(st)}` : homeSay(st); }
+function setMascot(){ const el = $('mascot'); if (!el) return; const st = mascotState(); let m = st; const j = S.vuelta ? jerOf('yo') : null; if (j && JERF_OK[j] && m !== 'descanso') m = 'maillot_' + j; const src = 'mascota/' + m + '.webp'; if (!el.src.endsWith(src)) el.src = src; el.dataset.m = st; $('hSay').textContent = m !== st ? `¡Llevas el ${JERSEYS[j].n} de la ${vuRace().name}! ${homeSay(st)}` : homeSay(st); }
 function renderHome(){
   const d = new Date(), h = d.getHours();
   const ds = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
