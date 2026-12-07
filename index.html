@@ -786,7 +786,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.41.0';
+const VER = '0.42.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1352,6 +1352,7 @@ function kmProfileSVG(r){
     if (X(x1) - X(x0) > 11) g += `<text x="${cx.toFixed(1)}" y="${(top - 6).toFixed(1)}" fill="var(--txt)" font-size="${n > 20 ? 8 : n > 12 ? 9 : 10}" font-weight="700" text-anchor="middle" font-family="Barlow Condensed,sans-serif">${dec(Math.abs(gr) < .05 ? 0 : gr)}</text>`;
     const st = Math.ceil(n / 8); if (k === n - 1 || ((k + 1) % st === 0 && n - 1 - k >= st / 2)) g += `<text x="${X(x1).toFixed(1)}" y="${H - 6}" fill="var(--mut)" font-size="10" text-anchor="end">${Math.round(x1 / 1000)} km</text>`;
   }
+  (r.pave || []).forEach(([a, b]) => { g += `<line x1="${X(a).toFixed(1)}" x2="${X(b).toFixed(1)}" y1="${T + ih - 2}" y2="${T + ih - 2}" stroke="var(--txt)" stroke-width="4" stroke-dasharray="3 2" opacity=".75"/>`; });
   g += `<text x="${L}" y="12" fill="var(--mut)" font-size="10">${Math.round(emax)} m</text><text x="${W - Rr}" y="12" fill="var(--mut)" font-size="10" text-anchor="end">% medio por ${unit / 1000} km</text>`;
   return `<svg class="lc" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
@@ -1465,18 +1466,18 @@ const VU_RACES = [
   ]},
   {id:'fla', name:'Vuelta a Flandes', e:'🦁', pais:'🇧🇪 Bélgica', dif:'Rompepiernas', d:'Cuatro días de muros flamencos: Gante, el Muro de Geraardsbergen, crono en Brujas y final por el Kwaremont y el Paterberg.', stages:[
     {name:'Gante – Oudenaarde', tipo:'Llana', icf:.84, cut:1.15, sprint:7000, seed:701, base:15,
-      tr:[[3,.1],[2,-.1],[.5,4.5],[1,-.8],[3,.1],[.4,6],[1,-.6],[3,0],[2,.1]], pre:'Llano por las Ardenas flamencas con dos muros cortos para avisar de lo que viene. El viento y los nervios rompen el grupo: ve delante y llega al sprint.'},
+      tr:[[3,.1],[2,-.1],[.5,4.5],[1,-.8],[3,.1],[.4,6],[1,-.6],[3,0],[2,.1]], pave:[[5000,5500],[7300,8500],[9500,9900],[11500,12300]], pre:'Llano por las Ardenas flamencas con dos muros cortos y cuatro tramos de pavé para avisar de lo que viene. En el adoquín se va más lento: ve delante y llega al sprint.'},
     {name:'Muro de Geraardsbergen', tipo:'Rompepiernas', icf:.86, cut:1.20, sprint:5000, seed:709, base:20,
-      tr:[[2,.3],[.6,5],[.8,-3],[2,.3],[.5,7],[.8,-3],[2,.2],[.4,6],[.6,-3],[1.5,.3],[.6,8],[.4,12],[.2,4]], pre:'Tres muros de calentamiento y final en el Muur, con la capilla arriba: casi un kilómetro con rampas por encima del 12 %. Llega delante al pie, que ahí no se remonta.'},
+      tr:[[2,.3],[.6,5],[.8,-3],[2,.3],[.5,7],[.8,-3],[2,.2],[.4,6],[.6,-3],[1.5,.3],[.6,8],[.4,12],[.2,4]], pave:[[2000,2600],[3800,4800],[8700,9100],[11500,12400]], pre:'Tres muros de calentamiento y final en el Muur, con la capilla arriba: casi un kilómetro con rampas por encima del 12 %. Llega delante al pie, que ahí no se remonta.'},
     {name:'Contrarreloj de Brujas', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:719, base:10,
-      tr:[[2,0],[2,.1],[2,-.1],[2,0],[2,.1],[1.5,0]], pre:'Once kilómetros y medio planos como una mesa entre canales. Motor puro: el Rodador es el favorito. Ritmo constante y nada de pájaras al principio.'},
+      tr:[[2,0],[2,.1],[2,-.1],[2,0],[2,.1],[1.5,0]], pave:[[5500,6300]], pre:'Once kilómetros y medio planos como una mesa entre canales. Motor puro: el Rodador es el favorito. Ritmo constante y nada de pájaras al principio. Ojo al pavé del centro, en el km 5,5.'},
     {name:'Kwaremont y Paterberg', tipo:'Rompepiernas', icf:.86, cut:1.20, sprint:6500, seed:727, base:15,
-      tr:[[2,.2],[2.2,3.8],[1,-2],[1,.3],[.4,12.5],[.8,-3],[2,.2],[2.2,3.8],[1,-2],[.4,13],[1.5,-.5],[2,.1]], pre:'El final de las clásicas: dos veces el Oude Kwaremont, largo y tendido, y dos veces el Paterberg, 400 m al 13 %. La última subida al Paterberg está a 3,5 km de meta: si llegas con fuerzas, ahí se gana.'}
+      tr:[[2,.2],[2.2,3.8],[1,-2],[1,.3],[.4,12.5],[.8,-3],[2,.2],[2.2,3.8],[1,-2],[.4,13],[1.5,-.5],[2,.1]], pave:[[2000,3600],[6200,6600],[9400,11000],[12600,13000]], pre:'El final de las clásicas: dos veces el Oude Kwaremont, largo y tendido, y dos veces el Paterberg, 400 m al 13 %. La última subida al Paterberg está a 3,5 km de meta: si llegas con fuerzas, ahí se gana.'}
   ]}
 ];
 VU_RACES.forEach(R => {
   R.stages.forEach((st, i) => { st.n = i + 1; st.last = i === R.stages.length - 1; });
-  R.routes = R.stages.map(st => { const r = genRoute(R.id === 'sal' ? 'vu_' + st.n : 'vu_' + R.id + '_' + st.n, 'Etapa ' + st.n + ': ' + st.name, st.tr, st.seed, st.base); r.src = 'vuelta'; r.vu = st.n; r.vuRace = R.id; return r; });
+  R.routes = R.stages.map(st => { const r = genRoute(R.id === 'sal' ? 'vu_' + st.n : 'vu_' + R.id + '_' + st.n, 'Etapa ' + st.n + ': ' + st.name, st.tr, st.seed, st.base); r.src = 'vuelta'; r.vu = st.n; r.vuRace = R.id; r.pave = st.pave || null; return r; });
 });
 const VUELTA_ROUTES = [].concat(...VU_RACES.map(R => R.routes));
 const vuRace = id => VU_RACES.find(R => R.id === (id || (S.vuelta && S.vuelta.race) || 'sal')) || VU_RACES[0];
@@ -1547,7 +1548,7 @@ function vuPace(rv, n){
     if (rv.t === 'spr') f *= sprints.some(s => x >= s[0] && x < s[1]) && st.tipo !== 'Contrarreloj' ? 1.7 : g > 5 ? .94 : .985;
     if (rv.t === 'greg' && st.tipo === 'Alta montaña') f *= .97;
     for (const a of atk) if (x >= a.x0 && x < a.x1) f *= a.f;
-    acc += (x1 - x) / Math.max(.8, eqSpeed(base * f, g, rv.kg, g < -2 ? TUCK : .32)); t.push(Math.round(acc * 10) / 10);
+    acc += (x1 - x) / Math.max(.8, eqSpeed(base * f, g, rv.kg, g < -2 ? TUCK : .32, paveAt(r, x + 50) ? PAVE_CRR : .005)); t.push(Math.round(acc * 10) / 10);
   }
   return {t, dur:Math.round(acc), atk};
 }
@@ -1631,7 +1632,7 @@ function vuPreview(n){
   return `<div class="card" style="margin:12px 0"><div class="small mut">Etapa ${n} de ${vuN()} · ${st.tipo}</div><b style="font-size:19px">${esc(st.name)}</b>
     <div style="margin-top:10px;background:var(--viz);border-radius:12px;padding:6px 4px 2px">${kmProfileSVG(r)}</div>
     <div class="kv" style="margin:8px 0"><div><span>Distancia</span><b>${kmTxt(r.dist)}</b></div><div><span>Desnivel +</span><b>${r.gain} m</b></div><div><span>Ganador previsto</span><b>${clock(ps[0].pace.dur)}</b></div></div>
-    <div class="small">${st.sprint ? `🟢 Sprint intermedio en el km ${dec(st.sprint / 1000, 1)}. ` : ''}${cl.length ? cl.map(c => `⛰️ ${VU_CAT[c.cat]} en el km ${dec(c.x1 / 1000, 1)} (${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %)`).join('. ') + '.' : 'Sin puertos puntuables.'}</div>
+    <div class="small">${st.sprint ? `🟢 Sprint intermedio en el km ${dec(st.sprint / 1000, 1)}. ` : ''}${cl.length ? cl.map(c => `⛰️ ${VU_CAT[c.cat]} en el km ${dec(c.x1 / 1000, 1)} (${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %)`).join('. ') + '.' : 'Sin puertos puntuables.'}${r.pave ? ` 🧱 Pavé: ${r.pave.length} ${r.pave.length > 1 ? 'tramos' : 'tramo'}, ${dec(r.pave.reduce((a, p) => a + p[1] - p[0], 0) / 1000, 1)} km. Ahí se va un poco más lento y el rodillo frena algo más.` : ''}</div>
     <div class="row" style="gap:10px;margin-top:10px;align-items:flex-start"><img src="mascota/entrenador.webp" onerror="this.src='mascota/avatar.webp'" style="width:46px;height:46px;object-fit:contain;flex:none" alt=""><div class="small"><b>Brinco:</b> ${st.pre} Favorito: ${ps[0].rv.e} ${esc(ps[0].rv.name)}.</div></div>
     ${(pl => pl ? `<div style="margin-top:12px"><b>Plan de etapa</b> <span class="small mut">· con tu FTP de ${S.ftp} W</span>${planList(r, pl)}<div class="small" style="margin-top:6px"><b>Brinco:</b> ${planTip(r, pl)}</div></div>` : '')(ROUTE_PACE === 'no' ? null : pacePlan(r, 'max'))}
     <div class="small mut" style="margin-top:8px">Fuera de control si llegas más de un ${Math.round((st.cut - 1) * 100)} % por detrás del ganador: entras con 1 minuto de castigo y sin puntos.</div>
@@ -1739,7 +1740,8 @@ function vuMarkers(r, o){
   placed.forEach(q => { const j = jerOf(q.rv.id), ah = q.gap > 0, dn = q.lv < 0, sy = tk && tk.id === q.rv.id; if (sy) tkShown = true;
     h += `<div class="vr${dn ? ' dn' : ''}${q.atk ? (q.atk.k === 'p' ? ' paj' : ' atk') : ''}" style="left:${(q.u / bw * 100).toFixed(2)}%;top:${(q.yp / bh * 100).toFixed(2)}%;--lv:${Math.abs(q.lv)}"><b${j ? ` style="border-color:${JERSEYS[j].c};background:${JERSEYS[j].c}"` : ''}>${q.rv.e}</b>${q.chip ? `<span class="${ah ? 'ah' : 'bh'}">${ah ? '▲' : '▼'}${clock(Math.abs(q.gap))}${q.more ? ' +' + q.more : ''}</span>` : q.more ? `<span>+${q.more}</span>` : ''}${sy ? `<em class="say">${esc(tk.txt)}</em>` : ''}</div>`; });
   if (tk && !tkShown) h += `<div class="talk">${tk.e} «${esc(tk.txt)}»</div>`;
-  if (P.draft && P.draft.f > .3){ const u = px(X(pos)); h += `<div class="drft" style="left:${(u / bw * 100).toFixed(2)}%;top:${(Y(routeEle(r, pos)) / 150 * 100).toFixed(2)}%">🌀 a rueda</div>`; }
+  const dl = [P.pave ? '🧱 pavé' : '', P.draft && P.draft.f > .3 ? '🌀 a rueda' : ''].filter(Boolean).join(' · ');
+  if (dl){ const u = px(X(pos)); h += `<div class="drft" style="left:${(u / bw * 100).toFixed(2)}%;top:${(Y(routeEle(r, pos)) / 150 * 100).toFixed(2)}%">${dl}</div>`; }
   const off = (arr, side) => { if (!arr.length) return ''; const q = arr[0], m = Math.abs(q.d - pos);
     return `<div class="vof ${side}">${side === 'l' ? '◀ ' : ''}${q.rv.e} ${m >= 1000 ? dec(m / 1000, 1) + ' km' : Math.round(m / 10) * 10 + ' m'}${arr.length > 1 ? ` <small>+${arr.length - 1}</small>` : ''}${side === 'r' ? ' ▶' : ''}</div>`; };
   h += off(it.filter(q => q.d < x0).sort((a, b) => b.d - a.d), 'l') + off(it.filter(q => q.d > x0 + span).sort((a, b) => a.d - b.d), 'r');
@@ -1768,6 +1770,7 @@ function brVuelta(){
     if (x >= c.x0 && x < c.x0 + 150 && !P.pace) say('c' + i, `Empieza un puerto de ${VU_CAT[c.cat]}: ${dec((c.x1 - c.x0) / 1000, 1)} km al ${dec(c.g)} %.`);
     if (x >= c.x1 && x < c.x1 + 200){ const p = vuRankAt(v.n, c.x1, vuMyTime(P.rec, c.x1)).findIndex(q => q.id === 'yo') + 1, pts = VU_KOM[c.cat][p - 1]; say('k' + i, pts ? `Coronas ${p}º: +${pts} puntos de la montaña.` : `Coronas ${p}º, fuera de los puntos.`); }
   });
+  (P.route.pave || []).forEach(([a, b], i) => { if (x >= a && x < a + 150) say('pv' + i, `🧱 Pavé: ${Math.round((b - a) / 100) * 100} m de adoquín. Aquí se va más lento: manos firmes, cadencia alta y un pelín más de vatios.`); });
   if (x > P.route.dist - 1000) say('f1', L.pos <= 3 ? `Último kilómetro y vas ${L.pos}º: ¡a por la bonificación!` : `Último kilómetro. Vas ${L.pos}º: vacía lo que te quede.`);
   if (v.last && L.pos < v.last && now() - v.ovAt > 25000 && L.behind){ v.ovAt = now(); brSay(`¡Adelantas a ${L.behind.rv.e} ${L.behind.rv.name}! Ahora vas ${L.pos}º.`); buzz([60, 40, 60]); rvSay(L.behind.rv, 'passed'); }
   else if (v.last && L.pos > v.last && now() - v.ovAt > 25000 && L.ahead){ v.ovAt = now(); brSay(`¡Te ha pasado ${L.ahead.rv.e} ${L.ahead.rv.name}! Vas ${L.pos}º: no le pierdas la rueda.`); buzz([120]); rvSay(L.ahead.rv, 'pass'); }
@@ -2027,8 +2030,8 @@ function routeIdx(r, x){ return Math.max(0, Math.min(r.d.length - 1, Math.round(
 const routeGrade = (r, x) => r.g[routeIdx(r, x)];
 const routeEle = (r, x) => r.e[routeIdx(r, x)];
 // velocidad virtual de equilibrio (m/s) para una potencia y pendiente
-function eqSpeed(P_, g, kg, cda = .32){
-  const m = (kg || S.peso || 75) + 9, G = 9.81, crr = .005, rho = 1.2, th = Math.atan(g / 100);
+function eqSpeed(P_, g, kg, cda = .32, crr = .005){
+  const m = (kg || S.peso || 75) + 9, G = 9.81, rho = 1.2, th = Math.atan(g / 100);
   const a = .5 * rho * cda, b = m * G * (crr * Math.cos(th) + Math.sin(th)), c = Math.max(0, P_) * .97;
   const f = v => a * v * v * v + b * v - c;
   let lo = .05, hi = 40; if (f(lo) > 0) return lo;
@@ -2038,9 +2041,11 @@ function eqSpeed(P_, g, kg, cda = .32){
 // v0.39: velocidad con inercia, segundo a segundo. En bajada y con poca fuerza vas acoplado (menos aire); a rueda, un 30 % menos de aire.
 // El rodillo no se entera: solo cambia la velocidad virtual, así que tus vatios siguen siendo los de verdad.
 const TUCK = .24;
-function bikeStep(v, P_, g, dr){
+// v0.42: crr más alto en el pavé (PAVE_CRR), en tu velocidad, en la de los rivales y en el rodillo
+const PAVE_CRR = .009, paveAt = (r, x) => !!(r && r.pave && r.pave.some(([a, b]) => x >= a && x < b));
+function bikeStep(v, P_, g, dr, crr = .005){
   const m = (S.peso || 75) + 9, th = Math.atan(g / 100), cda = (g < -2 && P_ < S.ftp * .7 ? TUCK : .32) * (1 - .3 * (dr || 0));
-  const F = Math.max(0, P_) * .97 / Math.max(2, v) - .5 * 1.2 * cda * v * v - m * 9.81 * (.005 * Math.cos(th) + Math.sin(th));
+  const F = Math.max(0, P_) * .97 / Math.max(2, v) - .5 * 1.2 * cda * v * v - m * 9.81 * (crr * Math.cos(th) + Math.sin(th));
   return Math.max(0, Math.min(25, v + F / (m * 1.04)));
 }
 function routeETA(r, watts){ let t = 0; for (let i = 1; i < r.d.length; i += 4){ const j = Math.min(r.d.length - 1, i + 3); t += (r.d[j] - r.d[i - 1]) / Math.max(.8, eqSpeed(watts, r.g[i])); } return t; }
@@ -2512,11 +2517,11 @@ function sendERG(w){
   const v = w * 4;
   return fecWrite([0x31, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, v & 0xFF, (v >> 8) & 0xFF]);
 }
-function sendGrade(g){
-  g = Math.max(-10, Math.min(20, g));
-  BT.cmd = {t:'grade', v:g};
+function sendGrade(g, crr){
+  g = Math.max(-10, Math.min(20, g)); crr = crr || SIM_CRR;
+  BT.cmd = {t:'grade', v:g, crr};
   const v = Math.round((g + 200) * 100);
-  return fecWrite([0x33, 0xFF, 0xFF, 0xFF, 0xFF, v & 0xFF, (v >> 8) & 0xFF, Math.round(SIM_CRR / 5e-5)]);
+  return fecWrite([0x33, 0xFF, 0xFF, 0xFF, 0xFF, v & 0xFF, (v >> 8) & 0xFF, Math.min(255, Math.round(crr / 5e-5))]);
 }
 // Página 0x32: resistencia del aire. Sin ella el rodillo usa la suya por defecto (0,51 kg/m), un tercio más que la de Umbral.
 function sendWind(){
@@ -2536,7 +2541,7 @@ function sendUserCfg(){
   const k = BT.simK || 1, u = Math.round(Math.max(20, ((S.peso || 75) + 9) * k - 9) * 100), bike = 180;
   return fecWrite([0x37, u & 0xFF, (u >> 8) & 0xFF, 0xFF, ((bike & 0x0F) << 4) | 0x0F, (bike >> 4) & 0xFF, 70, 0x00]);
 }
-function resendCmd(){ if (!BT.cmd) return; BT.cmd.t === 'erg' ? sendERG(BT.cmd.v) : sendGrade(BT.cmd.v); }
+function resendCmd(){ if (!BT.cmd) return; BT.cmd.t === 'erg' ? sendERG(BT.cmd.v) : sendGrade(BT.cmd.v, BT.cmd.crr); }
 
 async function setupTrainer(dev){
   const server = await dev.gatt.connect();
@@ -2773,7 +2778,8 @@ function startSession(wk, sessKey, route, opts){
 }
 function routeGradeSend(force){
   const g = Math.round(routeGrade(P.route, P.rDist) * P.diff * 10) / 10;
-  if (force || P.gSent == null || Math.abs(g - P.gSent) >= .3 || now() - P.gAt > 5000){ P.gSent = g; P.gAt = now(); P.grade = g; sendGrade(g); }
+  const pv = paveAt(P.route, P.rDist);
+  if (force || P.gSent == null || Math.abs(g - P.gSent) >= .3 || pv !== P.pvSent || now() - P.gAt > 5000){ P.gSent = g; P.pvSent = pv; P.gAt = now(); P.grade = g; sendGrade(g, pv ? PAVE_CRR : 0); }
 }
 function renderRoute(){
   const r = P.route, g = routeGrade(r, P.rDist), left = Math.max(0, r.dist - P.rDist);
@@ -3787,7 +3793,7 @@ function tick(){
     let vs = sp;
     if (P.route){
       const g = routeGrade(P.route, P.rDist), dr = draftNow();
-      P.draft = dr; P.vSpd = bikeStep(P.vSpd, pw, g, dr ? dr.f : 0);
+      P.draft = dr; P.pave = paveAt(P.route, P.rDist); P.vSpd = bikeStep(P.vSpd, pw, g, dr ? dr.f : 0, P.pave ? PAVE_CRR : .005);
       const e0 = routeEle(P.route, P.rDist); P.rDist = Math.min(P.route.dist, P.rDist + P.vSpd);
       const e1 = routeEle(P.route, P.rDist); if (e1 > e0) P.gain += e1 - e0;
       vs = P.vSpd * 3.6; r.rd.push(Math.round(P.rDist));
