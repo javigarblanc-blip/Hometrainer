@@ -786,7 +786,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.40.0';
+const VER = '0.41.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1428,8 +1428,8 @@ const VU_STAGES_SAL = [
     tr:[[2,.5],[2,-.5],[2,.5],[2,-.5],[2,.3]], pre:'Etapa de fiesta por Salamanca, pero el último sprint de la Vuelta da puntos dobles. Si el maillot verde está en juego, hoy se decide.'}
 ];
 const VU_RACES = [
-  {id:'sal', name:'Vuelta a Salamanca', e:'🔴', dif:'Completa', d:'La de casa: llano, media montaña, crono, rompepiernas y final en La Covatilla.', stages:VU_STAGES_SAL},
-  {id:'ast', name:'Vuelta a Asturias', e:'⛰️', dif:'Para escaladores', d:'Cinco etapas de montaña: el Naranco, una crono en Gijón, las Cuencas, los Lagos de Covadonga y el Angliru.', stages:[
+  {id:'sal', name:'Vuelta a Salamanca', e:'🔴', pais:'🇪🇸 España', dif:'Completa', d:'La de casa: llano, media montaña, crono, rompepiernas y final en La Covatilla.', stages:VU_STAGES_SAL},
+  {id:'ast', name:'Vuelta a Asturias', e:'⛰️', pais:'🇪🇸 España', dif:'Para escaladores', d:'Cinco etapas de montaña: el Naranco, una crono en Gijón, las Cuencas, los Lagos de Covadonga y el Angliru.', stages:[
     {name:'Oviedo – Alto del Naranco', tipo:'Media montaña', icf:.86, cut:1.20, sprint:4200, seed:401, base:230,
       tr:[[2,.4],[1.5,1.2],[1,-1],[1.2,1.5],[1,5],[1,6.5],[1,7],[1,5.5],[1,7.5],[.6,4]], pre:'Para abrir boca, el Naranco: casi 6 km al 6 % sin rampas imposibles. Se sube rápido y en grupo, así que busca rueda hasta el último kilómetro.'},
     {name:'Contrarreloj de Gijón', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:409, base:20,
@@ -1441,7 +1441,7 @@ const VU_RACES = [
     {name:'Etapa reina: el Angliru', tipo:'Alta montaña', icf:.88, cut:1.30, sprint:2200, seed:443, base:350,
       tr:[[2,.5],[1,2],[1,6],[1,9.5],[.4,13],[.3,18],[.4,15],[.3,21],[.3,17],[.4,10],[.3,3]], pre:'La más dura de Umbral: después de un kilómetro de aproximación y otro de rampa, rampas del 15 al 21 %. Aquí nadie va a rueda: sube con la cabeza, que el que se pasa en Cobayos se para en la Cueña les Cabres.'}
   ]},
-  {id:'pla', name:'Ruta de la Plata', e:'🌾', dif:'Para rodadores', d:'Cuatro etapas por la vieja calzada romana: llanos rápidos, una crono en Mérida, el puerto de Béjar y sprint final en Sevilla.', stages:[
+  {id:'pla', name:'Ruta de la Plata', e:'🌾', pais:'🇪🇸 España', dif:'Para rodadores', d:'Cuatro etapas por la vieja calzada romana: llanos rápidos, una crono en Mérida, el puerto de Béjar y sprint final en Sevilla.', stages:[
     {name:'Zamora – Salamanca', tipo:'Llana', icf:.84, cut:1.15, sprint:9000, seed:503, base:650,
       tr:[[3,.2],[2.5,-.4],[2,.8],[3,-.2],[2,.5],[2.5,-.3],[2,.2]], pre:'Diecisiete kilómetros por la meseta, casi sin una cuesta. Se va rapidísimo en grupo: no te despegues de la rueda y guarda algo para el sprint del km 9 y para la llegada.'},
     {name:'Puerto de Béjar', tipo:'Media montaña', icf:.86, cut:1.20, sprint:3800, seed:509, base:780,
@@ -1450,6 +1450,28 @@ const VU_RACES = [
       tr:[[2,.3],[2,-.3],[2,.6],[2,-.5],[2,.4],[1.6,-.2]], pre:'Doce kilómetros llanos entre el puente romano y el teatro. Una crono de motor puro, sin un sitio donde esconderse: ritmo constante cerca del umbral y vacíate al final.'},
     {name:'Gran final en Sevilla', tipo:'Llana', icf:.82, cut:1.15, sprint:7500, seed:537, base:40,
       tr:[[2.5,.3],[2.5,-.4],[2,.2],[2.5,-.2],[2.5,.3],[2.5,-.3],[2,0]], pre:'Llegada a Sevilla por la vega del Guadalquivir. El último sprint da puntos dobles: si el maillot verde está en juego, hoy se decide.'}
+  ]},
+  {id:'alp', name:'Vuelta a los Alpes', e:'🏔️', pais:'🇫🇷 Francia', dif:'Alta montaña', d:'Los puertos del Tour: el lago de Annecy, crono en Grenoble, Galibier, Izoard y final en el Alpe d’Huez.', stages:[
+    {name:'Lago de Annecy', tipo:'Llana', icf:.84, cut:1.15, sprint:8500, seed:601, base:450,
+      tr:[[3,.2],[2,1],[2,-1],[3,.3],[1.5,3],[1.5,-3],[3,.2]], pre:'Vuelta al lago para soltar las piernas antes de la montaña. Un repecho en Talloires y llegada al sprint en Annecy: el Sprinter manda, pero los Alpes se ganan otro día.'},
+    {name:'Contrarreloj de Grenoble', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:607, base:220,
+      tr:[[2,.3],[2,.8],[2,-.5],[2,1.2],[1,-1],[1.5,.3]], pre:'Diez kilómetros y medio por la orilla del Isère, con un falso llano en la mitad. Sin rueda que valga: el Rodador sacará tiempo a los escaladores, intenta que no te lo saque a ti.'},
+    {name:'Col du Galibier', tipo:'Alta montaña', icf:.88, cut:1.25, sprint:2500, seed:613, base:1850,
+      tr:[[2,1],[1,3],[1,7],[1,8],[1,8.5],[1,9],[.8,10],[.5,6]], pre:'Los últimos kilómetros del Galibier desde Plan Lachat, a más de 2.000 m: cada uno más duro que el anterior, y el último por encima del 10 %. Sal suave: arriba no se respira.'},
+    {name:'Col d’Izoard', tipo:'Alta montaña', icf:.88, cut:1.25, sprint:2800, seed:619, base:1500,
+      tr:[[2,1],[1.5,4],[1,7],[1,8.5],[.6,-1.5],[1,9],[.6,10],[.4,4]], pre:'Por Brunissard hasta la Casse Déserte, el paisaje lunar del Izoard: una pequeña bajada para respirar y dos kilómetros finales muy duros. Guarda algo para después de la Casse.'},
+    {name:'Etapa reina: Alpe d’Huez', tipo:'Alta montaña', icf:.88, cut:1.30, sprint:2000, seed:631, base:1300,
+      tr:[[2,.5],[1,2],[1,8],[1,8.5],[1,7.5],[1,8],[1,9],[.8,6],[.4,2]], pre:'Las últimas curvas del Alpe d’Huez, de la 10 a la meta: casi 6 km al 8 % sin un respiro. Aquí se decide la general. Sube a tu ritmo y vacíate en el último kilómetro.'}
+  ]},
+  {id:'fla', name:'Vuelta a Flandes', e:'🦁', pais:'🇧🇪 Bélgica', dif:'Rompepiernas', d:'Cuatro días de muros flamencos: Gante, el Muro de Geraardsbergen, crono en Brujas y final por el Kwaremont y el Paterberg.', stages:[
+    {name:'Gante – Oudenaarde', tipo:'Llana', icf:.84, cut:1.15, sprint:7000, seed:701, base:15,
+      tr:[[3,.1],[2,-.1],[.5,4.5],[1,-.8],[3,.1],[.4,6],[1,-.6],[3,0],[2,.1]], pre:'Llano por las Ardenas flamencas con dos muros cortos para avisar de lo que viene. El viento y los nervios rompen el grupo: ve delante y llega al sprint.'},
+    {name:'Muro de Geraardsbergen', tipo:'Rompepiernas', icf:.86, cut:1.20, sprint:5000, seed:709, base:20,
+      tr:[[2,.3],[.6,5],[.8,-3],[2,.3],[.5,7],[.8,-3],[2,.2],[.4,6],[.6,-3],[1.5,.3],[.6,8],[.4,12],[.2,4]], pre:'Tres muros de calentamiento y final en el Muur, con la capilla arriba: casi un kilómetro con rampas por encima del 12 %. Llega delante al pie, que ahí no se remonta.'},
+    {name:'Contrarreloj de Brujas', tipo:'Contrarreloj', icf:.93, cut:1.25, sprint:0, seed:719, base:10,
+      tr:[[2,0],[2,.1],[2,-.1],[2,0],[2,.1],[1.5,0]], pre:'Once kilómetros y medio planos como una mesa entre canales. Motor puro: el Rodador es el favorito. Ritmo constante y nada de pájaras al principio.'},
+    {name:'Kwaremont y Paterberg', tipo:'Rompepiernas', icf:.86, cut:1.20, sprint:6500, seed:727, base:15,
+      tr:[[2,.2],[2.2,3.8],[1,-2],[1,.3],[.4,12.5],[.8,-3],[2,.2],[2.2,3.8],[1,-2],[.4,13],[1.5,-.5],[2,.1]], pre:'El final de las clásicas: dos veces el Oude Kwaremont, largo y tendido, y dos veces el Paterberg, 400 m al 13 %. La última subida al Paterberg está a 3,5 km de meta: si llegas con fuerzas, ahí se gana.'}
   ]}
 ];
 VU_RACES.forEach(R => {
@@ -1629,13 +1651,13 @@ function openVuelta(){
     const pal = (S.vuPalm || []).slice().reverse();
     openSheet(`<h2>carreras por etapas</h2><div class="small mut" style="margin-top:-4px">Elige una. Solo puedes llevar una a la vez.</div>
       ${VU_RACES.map(R => { const b = vuBest(R.id), kms = R.routes.reduce((a, r) => a + r.dist, 0), gain = R.routes.reduce((a, r) => a + r.gain, 0);
-        return `<div class="card" onclick="VU_PICK='${R.id}';openVuelta()" style="cursor:pointer;margin:10px 0;display:flex;gap:12px;align-items:center"><div style="font-size:34px">${R.e}</div><div style="flex:1;min-width:0"><b style="font-size:17px">${R.name}</b><div class="small mut">${R.stages.length} etapas · ${dec(kms / 1000, 0)} km · ${gain} m + · ${R.dif}</div><div class="small" style="margin-top:3px">${R.d}</div>${b ? `<div class="small" style="margin-top:3px">🏅 Tu mejor puesto: <b>${b.pos}º</b>${b.jer.length ? ' · ' + b.jer.map(k => JERSEYS[k].e).join(' ') : ''}</div>` : ''}</div><b style="color:var(--acc)">›</b></div>`; }).join('')}
+        return `<div class="card" onclick="VU_PICK='${R.id}';openVuelta()" style="cursor:pointer;margin:10px 0;display:flex;gap:12px;align-items:center"><div style="font-size:34px">${R.e}</div><div style="flex:1;min-width:0"><b style="font-size:17px">${R.name}</b><div class="small mut">${R.pais ? R.pais + ' · ' : ''}${R.stages.length} etapas · ${dec(kms / 1000, 0)} km · ${gain} m + · ${R.dif}</div><div class="small" style="margin-top:3px">${R.d}</div>${b ? `<div class="small" style="margin-top:3px">🏅 Tu mejor puesto: <b>${b.pos}º</b>${b.jer.length ? ' · ' + b.jer.map(k => JERSEYS[k].e).join(' ') : ''}</div>` : ''}</div><b style="color:var(--acc)">›</b></div>`; }).join('')}
       ${pal.length ? `<h3 style="margin-top:14px">palmarés</h3>${pal.map(p => `<div class="pr"><span>${vuRace(p.race).e} ${esc(vuRace(p.race).name)}<div class="small mut">${fdm(p.date)} · FTP de ${p.ftp0} a ${p.ftp} W</div></span><span style="text-align:right"><b style="font-size:18px">${p.pos === 1 ? '🏆 ' : ''}${p.pos}º</b><div class="small">${p.jer.map(k => JERSEYS[k].e).join(' ')}</div></span></div>`).join('')}` : ''}`);
     return;
   }
   if (!V){
     const rs = vuNewRiders(), RC = vuRace(VU_PICK), RR = RC.routes;
-    openSheet(`<button class="btn sm ghost" onclick="VU_PICK=null;openVuelta()" style="margin-bottom:6px">‹ Otras carreras</button><h2>${RC.e} ${RC.name}</h2><div class="small mut" style="margin-top:-4px">${RC.stages.length} etapas · una por semana, el día que quieras</div>
+    openSheet(`<button class="btn sm ghost" onclick="VU_PICK=null;openVuelta()" style="margin-bottom:6px">‹ Otras carreras</button><h2>${RC.e} ${RC.name}</h2><div class="small mut" style="margin-top:-4px">${RC.pais ? RC.pais + ' · ' : ''}${RC.stages.length} etapas · una por semana, el día que quieras</div>
       <div class="card" style="margin:10px 0">${RC.stages.map((st, i) => `<div class="pr"><span><span style="font-weight:700">${st.n}.</span> ${esc(st.name)}<div class="small mut">${st.tipo}</div></span><span class="small" style="text-align:right;white-space:nowrap">${kmTxt(RR[i].dist)}<div class="mut">${RR[i].gain} m +</div></span></div>`).join('')}</div>
       <p>Corres contra un pelotón virtual hecho con tus datos. Sus FTP quedan fijos el día que empieza la carrera: si entrenas y mejoras durante estas semanas, les irás ganando.</p>
       <div class="card" style="margin:10px 0">${rs.map(r => `<div class="pr"><span>${r.e} <span style="font-weight:700;font-size:16px">${esc(r.name)}</span><div class="small mut">${esc(r.d)}</div></span><span style="text-align:right;flex:none"><b style="font-size:18px;white-space:nowrap">${r.ftp} W</b><div class="small mut">${dec(r.ftp / r.kg, 2)} W/kg</div></span></div>`).join('')}</div>
