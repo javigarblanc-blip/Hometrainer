@@ -644,6 +644,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
     <label>Medidor de potencia (pedales, biela)</label>
     <select id="iPm"><option value="1">Usar sus vatios y ajustar el ERG a ellos</option><option value="0">Solo cadencia: mandan los vatios del rodillo</option></select>
     <div class="small mut" style="margin-top:4px">Se conecta con el botón Medidor de Inicio. Con sus vatios, el objetivo del ERG se corrige solo para que coincida con lo que marca el medidor.</div>
+    <label>Sin el medidor conectado</label>
+    <select id="iPmFix"><option value="1">Corregir con la diferencia aprendida</option><option value="0">Usar los vatios del rodillo tal cual</option></select>
+    <div class="small mut" style="margin-top:4px" id="pmKTxt"></div>
     <label>Pitidos al cambiar de intervalo</label>
     <select id="iSound"><option value="1">Sí, con vibración</option><option value="0">No</option></select>
     <label>Brinco durante la sesión</label>
@@ -786,7 +789,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.43.0';
+const VER = '0.44.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2441,17 +2444,23 @@ function trainerPower(){
 }
 // Medidor de potencia externo (pedales, biela): si está conectado y mandando datos, sus vatios mandan
 const pmLive = () => S.pmUse !== 0 && BT.cadDev && BT.cadDev.gatt.connected && BT.cadPM && now() - BT.pmAt < 3000;
-function curPower(){ return pmLive() ? BT.pmP : trainerPower(); }
+// v0.44: Umbral aprende la diferencia rodillo/medidor (S.pmK) y la guarda. Sin el medidor conectado, la usa para estimar tus vatios reales.
+const pmEst = () => S.pmUse !== 0 && S.pmFix !== 0 && !pmLive() && S.pmK && Math.abs(S.pmK - 1) > .03;
+function curPower(){ return pmLive() ? BT.pmP : pmEst() ? trainerPower() / S.pmK : trainerPower(); }
 // Ajuste del ERG al medidor: el rodillo regula con sus propios vatios, así que se le pide target × (rodillo / medidor)
 function pmTrack(){
   if (!pmLive()) return;
   const tp = trainerPower(), pp = BT.pmP, m = BT.pmM;
-  if (tp > 40 && pp > 40){ m.t = m.t * .97 + tp; m.p = m.p * .97 + pp; m.n++; }
+  if (tp > 40 && pp > 40){ m.t = m.t * .97 + tp; m.p = m.p * .97 + pp; m.n++;
+    if (m.n >= 60 && m.n % 30 === 0){ S.pmK = Math.round(pmRatio() * 1000) / 1000; S.pmKAt = now(); saveS(); } }
 }
+// rodillo / medidor. Antes iba limitado a 0,75-1,33 y tardaba 20 s en empezar: con un rodillo que marca mucho menos, el ERG se quedaba corto de corrección.
 function pmRatio(){
-  const m = BT.pmM;
-  if (!pmLive() || m.n < 20 || !m.p) return 1;
-  return Math.max(.75, Math.min(1.33, m.t / m.p));
+  const m = BT.pmM, k0 = S.pmK || 1;
+  if (S.pmUse === 0) return 1;
+  if (!pmLive()) return pmEst() ? k0 : 1;
+  if (m.n < 20 || !m.p) return k0;
+  return Math.max(.4, Math.min(1.6, m.t / m.p));
 }
 const curHR  = () => now() - BT.hrAt  < 5000 ? BT.hrV  : 0;
 const curCad = () => now() - BT.cadAt < 3000 ? BT.cadV : 0;
@@ -3641,7 +3650,7 @@ const FIELDS = {
   np:   {n:'Potencia normalizada', f:() => [P.npN ? Math.round(Math.pow(P.np4 / P.npN, .25)) : '--', 'NP']},
   tss:  {n:'TSS acumulado', f:() => { const n = P.rec.p.length, np = P.npN ? Math.pow(P.np4 / P.npN, .25) : 0; return [n ? Math.round(n / 3600 * Math.pow(np / S.ftp, 2) * 100) : 0, 'TSS']; }},
   kj:   {n:'Trabajo (kJ)', f:() => [Math.round(P.rec.p.reduce((a, b) => a + b, 0) / 1000), 'kJ']},
-  tpow: {n:'Vatios del rodillo', f:() => [Math.round(trainerPower()) || 0, pmLive() ? 'W rodillo ×' + dec(pmRatio(), 2) : 'W rodillo']},
+  tpow: {n:'Vatios del rodillo', f:() => [Math.round(trainerPower()) || 0, pmLive() || pmEst() ? 'W rodillo ×' + dec(pmRatio(), 2) : 'W rodillo']},
   left: {n:'Lo que queda', f:() => P.route ? [kmTxt(Math.max(0, P.route.dist - P.rDist)), 'quedan'] : P.wk ? [P.wk.test === 'rampa' ? '--' : clock(P.total - P.wt), 'restante'] : ['--', 'restante']},
   spd:  {n:'Velocidad', f:() => [dec(P.route ? P.vSpd * 3.6 : curSpd()), 'km/h']},
   dist: {n:'Distancia', f:() => [dec((P.route ? P.rDist : P.dist) / 1000, 1), 'km']},
@@ -5896,7 +5905,8 @@ function renderCfg(){
       <button class="btn sm ghost" style="margin-top:8px" onclick="if(confirm('¿Poner el contador a cero?')){S.aiUsage=null;S.aiTotal=null;saveS();renderCfg();}">Poner a cero</button>`;
   }
   $('iModel').innerHTML = COACH_MODELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); $('iModel').value = S.coachModel; $('iKey').value = S.apiKey; $('iNotes').value = S.coachNotes;
-  $('iSrc').value = S.src; $('iSound').value = String(+S.sound); $('iBrinco').value = String(S.brinco == null ? 1 : +S.brinco); $('iErgG').value = String(S.ergGuard === 0 ? 0 : 1); $('iPm').value = String(S.pmUse === 0 ? 0 : 1); $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
+  $('iSrc').value = S.src; $('iSound').value = String(+S.sound); $('iBrinco').value = String(S.brinco == null ? 1 : +S.brinco); $('iErgG').value = String(S.ergGuard === 0 ? 0 : 1); $('iPm').value = String(S.pmUse === 0 ? 0 : 1); $('iPmFix').value = String(S.pmFix === 0 ? 0 : 1);
+  $('pmKTxt').innerHTML = S.pmK ? `Tu rodillo marca el <b>${Math.round(S.pmK * 100)} %</b> de lo que marca el medidor (aprendido el ${fdm(S.pmKAt)}). Con el medidor conectado se sigue ajustando solo.` : 'Todavía no hay diferencia aprendida: rueda unos minutos con el medidor conectado.'; $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
   $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w'; $('iVc').value = String(vcMode()); $('iScene').value = S.scene === 0 ? '0' : '1'; $('iWxInt').value = String(wxInt()); $('iGauge').value = S.gauge === 0 ? '0' : '1'; $('iWxCity').value = S.wxCity || 'Salamanca';
   { const w = S.wx, k = w ? wxKind() : null; $('wxNow').textContent = w ? `Último dato (${new Date(w.at).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}): ${({clear:'despejado', cloud:'nubes', grey:'cubierto', fog:'niebla', drizzle:'llovizna', rain:'lluvia', snow:'nieve', storm:'tormenta'})[k.k]}${w.temp != null ? ', ' + Math.round(w.temp) + ' °C' : ''}. Datos de Open-Meteo.` : 'Datos de Open-Meteo (gratis, sin cuenta). Se piden al empezar una ruta y cada 15 minutos.'; }
   $('iZbg').value = String(S.zoneBg === 0 ? 0 : 1); $('iFs').value = String(S.fullscreen === 0 ? 0 : 1); $('iWp').value = wPrime(); $('cpTxt').textContent = S.cpPct && S.cpPct !== 1 ? 'ahora es ' + cpOf(S.ftp) + ' W' : 'mientras no la estimes es tu FTP';
@@ -5915,7 +5925,7 @@ function readCfg(){
   const oldPeso = S.peso, oldFtp = S.ftp, oldL = S.lthr;
   S.ftp = Math.round(n('iFtp', S.ftp)); S.peso = n('iPeso', S.peso); S.fcmax = Math.round(n('iFc', S.fcmax)); S.lthr = Math.round(n('iLthr', S.lthr));
   S.apiKey = $('iKey').value.trim(); S.coachModel = $('iModel').value; S.coachNotes = $('iNotes').value.trim();
-  S.name = $('iName').value.trim(); S.src = $('iSrc').value; S.sound = +$('iSound').value; S.brinco = +$('iBrinco').value; S.ergGuard = +$('iErgG').value; S.pmUse = +$('iPm').value; S.weekAuto = +$('iWeek').value; S.sid = $('iSid').value.trim(); S.ssec = $('iSsec').value.trim();
+  S.name = $('iName').value.trim(); S.src = $('iSrc').value; S.sound = +$('iSound').value; S.brinco = +$('iBrinco').value; S.ergGuard = +$('iErgG').value; S.pmUse = +$('iPm').value; S.pmFix = +$('iPmFix').value; S.weekAuto = +$('iWeek').value; S.sid = $('iSid').value.trim(); S.ssec = $('iSsec').value.trim();
   S.frog = +$('iFrog').value; S.voz = +$('iVoz').value; if ($('iVozName').value) S.vozName = $('iVozName').value; S.vozPitch = +$('iVozPitch').value || 1.35; S.vozRate = +$('iVozRate').value || 1.1; S.adaptOff = $('iAdapt').value === '0'; S.vcMode = +$('iVc').value; S.scene = +$('iScene').value; S.wxInt = +$('iWxInt').value; S.gauge = +$('iGauge').value; P.wxKey = null;
   const oldTss = S.tssSrc || 'w'; S.tssSrc = $('iTss').value;
   S.zoneBg = +$('iZbg').value; S.fullscreen = +$('iFs').value; S.wprime = Math.round(Math.max(3000, Math.min(60000, n('iWp', wPrime()))));
