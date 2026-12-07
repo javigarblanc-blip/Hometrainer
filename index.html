@@ -789,7 +789,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.44.0';
+const VER = '0.44.1';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2448,11 +2448,13 @@ const pmLive = () => S.pmUse !== 0 && BT.cadDev && BT.cadDev.gatt.connected && B
 const pmEst = () => S.pmUse !== 0 && S.pmFix !== 0 && !pmLive() && S.pmK && Math.abs(S.pmK - 1) > .03;
 function curPower(){ return pmLive() ? BT.pmP : pmEst() ? trainerPower() / S.pmK : trainerPower(); }
 // Ajuste del ERG al medidor: el rodillo regula con sus propios vatios, así que se le pide target × (rodillo / medidor)
+// v0.44.1: aprende la diferencia aunque el medidor esté en "solo cadencia", si manda vatios
+const pmData = () => BT.cadDev && BT.cadDev.gatt.connected && BT.cadPM && now() - BT.pmAt < 3000;
 function pmTrack(){
-  if (!pmLive()) return;
+  if (!pmData()) return;
   const tp = trainerPower(), pp = BT.pmP, m = BT.pmM;
   if (tp > 40 && pp > 40){ m.t = m.t * .97 + tp; m.p = m.p * .97 + pp; m.n++;
-    if (m.n >= 60 && m.n % 30 === 0){ S.pmK = Math.round(pmRatio() * 1000) / 1000; S.pmKAt = now(); saveS(); } }
+    if (m.n >= 60 && m.n % 30 === 0){ S.pmK = Math.round(Math.max(.4, Math.min(1.6, m.t / m.p)) * 1000) / 1000; S.pmKAt = now(); saveS(); } }
 }
 // rodillo / medidor. Antes iba limitado a 0,75-1,33 y tardaba 20 s en empezar: con un rodillo que marca mucho menos, el ERG se quedaba corto de corrección.
 function pmRatio(){
@@ -5906,7 +5908,7 @@ function renderCfg(){
   }
   $('iModel').innerHTML = COACH_MODELS.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); $('iModel').value = S.coachModel; $('iKey').value = S.apiKey; $('iNotes').value = S.coachNotes;
   $('iSrc').value = S.src; $('iSound').value = String(+S.sound); $('iBrinco').value = String(S.brinco == null ? 1 : +S.brinco); $('iErgG').value = String(S.ergGuard === 0 ? 0 : 1); $('iPm').value = String(S.pmUse === 0 ? 0 : 1); $('iPmFix').value = String(S.pmFix === 0 ? 0 : 1);
-  $('pmKTxt').innerHTML = S.pmK ? `Tu rodillo marca el <b>${Math.round(S.pmK * 100)} %</b> de lo que marca el medidor (aprendido el ${fdm(S.pmKAt)}). Con el medidor conectado se sigue ajustando solo.` : 'Todavía no hay diferencia aprendida: rueda unos minutos con el medidor conectado.'; $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
+  $('pmKTxt').innerHTML = S.pmK ? `Tu rodillo marca el <b>${Math.round(S.pmK * 100)} %</b> de lo que marca el medidor (aprendido el ${fdm(S.pmKAt)}). Con el medidor conectado se sigue ajustando solo.${S.pmUse === 0 ? ' <b>Ahora el medidor está en «Solo cadencia»: el ERG va con los vatios del rodillo y no se corrige.</b>' : ''}` : 'Todavía no hay diferencia aprendida: rueda unos minutos con el medidor conectado.'; $('iWeek').value = String(S.weekAuto == null ? 1 : +S.weekAuto); $('iSid').value = S.sid; $('iSsec').value = S.ssec;
   $('iFrog').value = String(S.frog === 0 ? 0 : 1); $('iVoz').value = String(vozMode()); vozOpts(); $('iVozPitch').value = S.vozPitch || 1.35; $('iVozRate').value = S.vozRate || 1.1; $('iAdapt').value = S.adaptOff ? '0' : '1'; $('iTss').value = S.tssSrc || 'w'; $('iVc').value = String(vcMode()); $('iScene').value = S.scene === 0 ? '0' : '1'; $('iWxInt').value = String(wxInt()); $('iGauge').value = S.gauge === 0 ? '0' : '1'; $('iWxCity').value = S.wxCity || 'Salamanca';
   { const w = S.wx, k = w ? wxKind() : null; $('wxNow').textContent = w ? `Último dato (${new Date(w.at).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'})}): ${({clear:'despejado', cloud:'nubes', grey:'cubierto', fog:'niebla', drizzle:'llovizna', rain:'lluvia', snow:'nieve', storm:'tormenta'})[k.k]}${w.temp != null ? ', ' + Math.round(w.temp) + ' °C' : ''}. Datos de Open-Meteo.` : 'Datos de Open-Meteo (gratis, sin cuenta). Se piden al empezar una ruta y cada 15 minutos.'; }
   $('iZbg').value = String(S.zoneBg === 0 ? 0 : 1); $('iFs').value = String(S.fullscreen === 0 ? 0 : 1); $('iWp').value = wPrime(); $('cpTxt').textContent = S.cpPct && S.cpPct !== 1 ? 'ahora es ' + cpOf(S.ftp) + ' W' : 'mientras no la estimes es tu FTP';
