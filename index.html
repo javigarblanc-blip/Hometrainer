@@ -786,7 +786,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.42.0';
+const VER = '0.43.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -1576,7 +1576,7 @@ function vuRankAt(n, x, myT){ const a = vuPaces(n).map(p => ({id:p.rv.id, t:ghos
 function vuStart(id){
   if (S.vuelta && !S.vuelta.done && !confirm('Ya tienes la ' + vuRace().name + ' en marcha. ¿Dejarla y empezar otra desde cero?')) return;
   S.vuelta = {race:id, seed:Math.floor(Math.random() * 1e6), started:now(), ftp0:S.ftp, kg0:S.peso, riders:vuNewRiders(), res:{}, done:false};
-  VU_PICK = null; saveS(); toast('¡Arranca la ' + vuRace().name + '!'); openVuelta();
+  VU_PICK = null; VU_BROWSE = false; saveS(); toast('¡Arranca la ' + vuRace().name + '!'); openVuelta();
 }
 function vuQuit(){ if (!confirm('¿Abandonar la ' + vuRace().name + '? Se pierde la clasificación.')) return; S.vuelta = null; VU_PICK = null; saveS(); closeSheet(); renderHome(); toast('Carrera abandonada'); }
 const vuNext = () => { const V = S.vuelta; if (!V) return null; for (let n = 1; n <= vuN(); n++) if (!V.res[n]) return n; return null; };
@@ -1587,7 +1587,7 @@ function vuPalmAdd(){
   S.vuPalm = (S.vuPalm || []).concat([{race:vuRace().id, date:now(), pos:me(sd.gc), of:sd.gc.length, jer, ftp0:V.ftp0, ftp:S.ftp}]);
 }
 const vuBest = id => (S.vuPalm || []).filter(p => p.race === id).sort((a, b) => a.pos - b.pos)[0];
-let VU_PICK = null;
+let VU_PICK = null, VU_BROWSE = false; // v0.43: VU_BROWSE = ver el catálogo con una carrera en marcha
 // resultado de una etapa al terminarla (P.vu activo)
 function vuFinish(meta, rec){
   const n = P.vu.n, st = vuStage(n), r = vuRoute(n), V = S.vuelta;
@@ -1642,21 +1642,22 @@ function vuBanner(){
   const V = S.vuelta, n = vuNext();
   if (!V) return `<div class="card" onclick="VU_PICK=null;openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">🔴</div><div style="flex:1;min-width:0"><b>Carreras por etapas</b><div class="small mut">${VU_RACES.length} vueltas contra un pelotón hecho con tus datos: ${VU_RACES.map(R => R.name.replace('Vuelta a ', '')).join(', ')}. Maillots, sprints y puertos.</div></div><b style="color:var(--acc)">›</b></div>`;
   const sd = vuStandings(), g = sd.gc.findIndex(x => x.rv.me) + 1;
-  return `<div class="card" onclick="openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">${g === 1 && sd.n ? '🔴' : vuRace().e}</div><div style="flex:1;min-width:0"><b>${vuRace().name}${V.done ? ': terminada' : ''}</b><div class="small mut">${V.done ? 'Acabaste ' + g + 'º en la general' : 'Toca la etapa ' + n + ': ' + esc(vuStage(n).name) + (sd.n ? ' · vas ' + g + 'º' : '')}</div></div><b style="color:var(--acc)">›</b></div>`;
+  return `<div class="card" onclick="VU_BROWSE=false;VU_PICK=null;openVuelta()" style="cursor:pointer;margin:0 0 12px;display:flex;gap:12px;align-items:center;border:1px solid var(--acc)"><div style="font-size:34px">${g === 1 && sd.n ? '🔴' : vuRace().e}</div><div style="flex:1;min-width:0"><b>${vuRace().name}${V.done ? ': terminada' : ''}</b><div class="small mut">${V.done ? 'Acabaste ' + g + 'º en la general' : 'Toca la etapa ' + n + ': ' + esc(vuStage(n).name) + (sd.n ? ' · vas ' + g + 'º' : '')}</div></div><b style="color:var(--acc)">›</b></div>`;
 }
 function vuRun(n){ VU_RUN = n; closeSheet(); startSession(null, null, vuRoute(n)); }
 let VU_RUN = null;
 function openVuelta(){
   const V = S.vuelta;
-  if (!V && !VU_PICK){
+  const BR = V && VU_BROWSE, cur = V ? vuRace() : null;
+  if ((!V || BR) && !VU_PICK){
     const pal = (S.vuPalm || []).slice().reverse();
-    openSheet(`<h2>carreras por etapas</h2><div class="small mut" style="margin-top:-4px">Elige una. Solo puedes llevar una a la vez.</div>
-      ${VU_RACES.map(R => { const b = vuBest(R.id), kms = R.routes.reduce((a, r) => a + r.dist, 0), gain = R.routes.reduce((a, r) => a + r.gain, 0);
-        return `<div class="card" onclick="VU_PICK='${R.id}';openVuelta()" style="cursor:pointer;margin:10px 0;display:flex;gap:12px;align-items:center"><div style="font-size:34px">${R.e}</div><div style="flex:1;min-width:0"><b style="font-size:17px">${R.name}</b><div class="small mut">${R.pais ? R.pais + ' · ' : ''}${R.stages.length} etapas · ${dec(kms / 1000, 0)} km · ${gain} m + · ${R.dif}</div><div class="small" style="margin-top:3px">${R.d}</div>${b ? `<div class="small" style="margin-top:3px">🏅 Tu mejor puesto: <b>${b.pos}º</b>${b.jer.length ? ' · ' + b.jer.map(k => JERSEYS[k].e).join(' ') : ''}</div>` : ''}</div><b style="color:var(--acc)">›</b></div>`; }).join('')}
+    openSheet(`${BR ? `<button class="btn sm ghost" onclick="VU_BROWSE=false;openVuelta()" style="margin-bottom:6px">‹ Volver a la ${cur.name}</button>` : ''}<h2>carreras por etapas</h2><div class="small mut" style="margin-top:-4px">${BR ? 'Puedes mirarlas todas. Solo se corre una a la vez: si empiezas otra, la ' + cur.name + ' se pierde.' : 'Elige una. Solo puedes llevar una a la vez.'}</div>
+      ${VU_RACES.map(R => { const b = vuBest(R.id), kms = R.routes.reduce((a, r) => a + r.dist, 0), gain = R.routes.reduce((a, r) => a + r.gain, 0), on = cur && cur.id === R.id;
+        return `<div class="card" onclick="${on ? 'VU_BROWSE=false;VU_PICK=null' : `VU_PICK='${R.id}'`};openVuelta()" style="cursor:pointer;margin:10px 0;display:flex;gap:12px;align-items:center${on ? ';border:1px solid var(--acc)' : ''}"><div style="font-size:34px">${R.e}</div><div style="flex:1;min-width:0"><b style="font-size:17px">${R.name}</b><div class="small mut">${R.pais ? R.pais + ' · ' : ''}${R.stages.length} etapas · ${dec(kms / 1000, 0)} km · ${gain} m + · ${R.dif}</div><div class="small" style="margin-top:3px">${R.d}</div>${on ? `<div class="small" style="margin-top:3px;color:var(--acc);font-weight:700">🚴 En marcha${V.done ? ': terminada' : ' · etapa ' + vuNext() + ' de ' + vuN()}</div>` : ''}${b ? `<div class="small" style="margin-top:3px">🏅 Tu mejor puesto: <b>${b.pos}º</b>${b.jer.length ? ' · ' + b.jer.map(k => JERSEYS[k].e).join(' ') : ''}</div>` : ''}</div><b style="color:var(--acc)">›</b></div>`; }).join('')}
       ${pal.length ? `<h3 style="margin-top:14px">palmarés</h3>${pal.map(p => `<div class="pr"><span>${vuRace(p.race).e} ${esc(vuRace(p.race).name)}<div class="small mut">${fdm(p.date)} · FTP de ${p.ftp0} a ${p.ftp} W</div></span><span style="text-align:right"><b style="font-size:18px">${p.pos === 1 ? '🏆 ' : ''}${p.pos}º</b><div class="small">${p.jer.map(k => JERSEYS[k].e).join(' ')}</div></span></div>`).join('')}` : ''}`);
     return;
   }
-  if (!V){
+  if (!V || BR){
     const rs = vuNewRiders(), RC = vuRace(VU_PICK), RR = RC.routes;
     openSheet(`<button class="btn sm ghost" onclick="VU_PICK=null;openVuelta()" style="margin-bottom:6px">‹ Otras carreras</button><h2>${RC.e} ${RC.name}</h2><div class="small mut" style="margin-top:-4px">${RC.pais ? RC.pais + ' · ' : ''}${RC.stages.length} etapas · una por semana, el día que quieras</div>
       <div class="card" style="margin:10px 0">${RC.stages.map((st, i) => `<div class="pr"><span><span style="font-weight:700">${st.n}.</span> ${esc(st.name)}<div class="small mut">${st.tipo}</div></span><span class="small" style="text-align:right;white-space:nowrap">${kmTxt(RR[i].dist)}<div class="mut">${RR[i].gain} m +</div></span></div>`).join('')}</div>
@@ -1664,7 +1665,7 @@ function openVuelta(){
       <div class="card" style="margin:10px 0">${rs.map(r => `<div class="pr"><span>${r.e} <span style="font-weight:700;font-size:16px">${esc(r.name)}</span><div class="small mut">${esc(r.d)}</div></span><span style="text-align:right;flex:none"><b style="font-size:18px;white-space:nowrap">${r.ftp} W</b><div class="small mut">${dec(r.ftp / r.kg, 2)} W/kg</div></span></div>`).join('')}</div>
       <div class="small">🔴 <b>General</b>: suma de tiempos con bonificaciones de 10, 6 y 4 s en meta y 3, 2 y 1 s en los sprints.<br>🟢 <b>Puntos</b>: sprints intermedios y llegadas (el último día, dobles).<br>⛰️ <b>Montaña</b>: puntos al coronar cada puerto según su categoría.<br>🎽 <b>Combatividad</b>: para quien más tiempo va por encima del umbral.</div>
       <div class="small mut" style="margin-top:8px">Durante la etapa verás tu puesto en directo y a tus rivales en el perfil. No hace falta que pase una semana entre etapas: es lo recomendado.</div>
-      <button class="btn acc block lg" style="margin-top:14px" onclick="vuStart('${RC.id}')">Empezar la ${RC.name}</button>`);
+      <button class="btn acc block lg" style="margin-top:14px" onclick="vuStart('${RC.id}')">Empezar la ${RC.name}</button>${BR && !V.done ? `<div class="small mut" style="margin-top:6px;text-align:center">Al empezarla dejas la ${cur.name} (vas por la etapa ${vuNext()}).</div>` : ''}`);
     return;
   }
   const sd = vuStandings(), n = vuNext(), me = x => x.findIndex(y => y.rv.me) + 1;
@@ -1679,7 +1680,8 @@ function openVuelta(){
     ${n ? vuPreview(n) : ''}
     ${sd.n ? `<h3>Clasificaciones</h3>${vuTable(sd)}` : ''}
     <h3 style="margin-top:14px">Etapas</h3>${stages}
-    <button class="btn ${V.done ? 'acc' : 'ghost'} block" style="margin-top:16px" onclick="${V.done ? 'S.vuelta=null;VU_PICK=null;saveS();openVuelta()' : 'vuQuit()'}">${V.done ? 'Elegir otra carrera' : 'Abandonar la carrera'}</button>`);
+    ${V.done ? '' : `<button class="btn block" style="margin-top:16px" onclick="VU_BROWSE=true;VU_PICK=null;openVuelta()">Ver las otras carreras</button>`}
+    <button class="btn ${V.done ? 'acc' : 'ghost'} block" style="margin-top:${V.done ? 16 : 8}px" onclick="${V.done ? 'S.vuelta=null;VU_PICK=null;saveS();openVuelta()' : 'vuQuit()'}">${V.done ? 'Elegir otra carrera' : 'Abandonar la carrera'}</button>`);
 }
 function vuFinal(sd){
   const p = sd.gc.findIndex(x => x.rv.me) + 1, mine = [['🔴', 'General', sd.gc], ['🟢', 'Puntos', sd.pts], ['⛰️', 'Montaña', sd.kom]].filter(j => j[2][0].rv.me);
@@ -1701,7 +1703,7 @@ function vuActCard(a){
     <div class="small" style="margin-top:8px">${R.spr ? '🟢 Sprint: ' + R.spr.slice(0, 3).map(vuName).join(', ') + '. ' : ''}${R.koms.length ? '⛰️ ' + R.koms.map(k => VU_CAT[k.cat] + ': ' + vuName(k.ids[0])).join(', ') + '. ' : ''}🎽 Combativo: ${vuName(R.comb)}${R.comb === 'yo' ? ' (' + R.over + ' % por encima del FTP)' : ''}.</div>
     ${(() => { const js = vuJerseys().yo || []; return js.length && n === Math.max(...Object.keys(V.res).map(Number)) ? `<div style="display:flex;gap:12px;align-items:center;margin-top:10px">${jerImg(js[0], 84)}<div class="small"><b style="font-size:15px">¡Te pones el ${JERSEYS[js[0]].n}!</b><br>${js.map(k => JERSEYS[k].t).join(', ')}</div></div>` : ''; })()}
     <div class="small" style="margin-top:6px">General: vas <b>${g}º</b>${g > 1 ? ', a ' + clock(Math.round(sd.gc[g - 1].t - sd.gc[0].t)) + ' del líder' : ' ¡y llevas el maillot rojo! 🔴'}.</div>
-    <button class="btn sm" style="margin-top:10px" onclick="openVuelta()">Ver la ${vuRace().name}</button></div>`;
+    <button class="btn sm" style="margin-top:10px" onclick="VU_BROWSE=false;VU_PICK=null;openVuelta()">Ver la ${vuRace().name}</button></div>`;
 }
 // ---- en directo
 function vuLive(){
