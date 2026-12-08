@@ -338,6 +338,13 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 .pli b{font:700 18px var(--num);white-space:nowrap}
 .pw small{font-size:.24em;color:var(--mut);margin-left:4px;font-weight:600;letter-spacing:0}
 .pstate{font:700 17px var(--body);color:var(--mut);min-height:24px;margin-top:4px}
+.pcad{position:absolute;right:4px;bottom:6px;font:700 clamp(26px,7.5vw,40px)/1 var(--num);color:var(--txt);font-variant-numeric:tabular-nums;text-align:right}
+.pcad small{display:block;font:600 12px var(--body);color:var(--mut);margin-top:2px}
+.pcad:empty{display:none}
+.pint.nx{background:color-mix(in srgb,var(--nc) 26%,var(--s1));animation:nxp .5s ease-in-out infinite alternate}
+.pint.nx #pIntT{color:var(--nc);filter:brightness(.85)}
+@keyframes nxp{to{box-shadow:0 0 0 3px var(--nc)}}
+.pctl .mode{padding:10px 4px}
 .pstats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border-radius:16px;margin:8px 0;overflow:hidden}
 .pstats>div{text-align:center;padding:11px 4px 10px;border-left:1px solid var(--line);cursor:pointer;position:relative}
 .pstats>div:nth-child(3n+1){border-left:0}
@@ -783,6 +790,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
         <button class="pmic" id="pMic" onclick="vcTap()" aria-label="Órdenes de voz">🎙</button>
         <div class="frog" id="pFrog"><img id="pFrogImg" src="mascota/saludo.webp" alt=""><b id="pFrogSay"></b></div>
         <div class="pstate" id="pState"></div>
+        <div class="pcad" id="pCad"></div>
       </div>
     </div>
     <div>
@@ -808,7 +816,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.45.0';
+const VER = '0.45.1';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -3874,7 +3882,7 @@ function gaugeDraw(pw){
   const el = $('pGauge'); if (!el || S.gauge === 0) { if (el) el.innerHTML = ''; return; }
   if (!el.dataset.ok){ el.dataset.ok = 1; const [fx, fy] = GP(GA(1)), [ix, iy] = GP(GA(1)).map((c, k) => k ? 98 + (c - 98) * .88 : 100 + (c - 100) * .88);
     el.innerHTML = GZ.slice(0, -1).map((z, i) => `<path d="${garc(z + .004, GZ[i + 1] - .004)}" stroke="${ZH[i + 1]}" stroke-width="6" fill="none" opacity=".28" stroke-linecap="butt"/>`).join('')
-      + `<path id="pGfill" d="" stroke-width="7" fill="none" stroke-linecap="round"/><line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${(fx + (fx - 100) * .05).toFixed(1)}" y2="${(fy + (fy - 98) * .05).toFixed(1)}" stroke="var(--txt)" stroke-width="2.5" stroke-linecap="round"/><text x="${(ix + (100 - ix) * .13).toFixed(1)}" y="${(iy + (98 - iy) * .13 + 3).toFixed(1)}" text-anchor="middle" style="fill:var(--mut);font:700 9px var(--body)">FTP</text>`; }
+      + `<path id="pGfill" d="" stroke-width="7" fill="none" stroke-linecap="round"/><line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${(fx + (fx - 100) * .05).toFixed(1)}" y2="${(fy + (fy - 98) * .05).toFixed(1)}" stroke="var(--txt)" stroke-width="2.5" stroke-linecap="round"/><text x="${(fx + (fx - 100) * .1 + 2).toFixed(1)}" y="${(fy + (fy - 98) * .1 + 1).toFixed(1)}" text-anchor="start" style="fill:var(--mut);font:700 9px var(--body)">FTP</text>`; }
   const f = $('pGfill'), r = pw / S.ftp; f.setAttribute('d', pw > 0 ? garc(0, Math.max(.01, r)) : ''); f.setAttribute('stroke', zcol(Math.max(1, pw)));
 }
 function render(){
@@ -3906,6 +3914,7 @@ function render(){
   else if (P.wk && P.mult !== 1) st = 'Intensidad al ' + Math.round(P.mult * 100) + ' %';
   else if (P.mode === 'erg' && tgt && pw > 0) { const dlt = pw - tgt; st = Math.abs(dlt) <= 5 ? 'En el objetivo' : (dlt > 0 ? '+' : '') + dlt + ' W del objetivo'; }
   $('pState').textContent = st;
+  { const cd = Math.round(curCad()), ce = $('pCad'); if (ce) ce.innerHTML = cd > 0 ? `${cd}<small>rpm</small>` : ''; }
   $('pState').style.color = hrTgt() && P.hrRdy && Math.abs(curHR() - hrTgt()) <= 3 ? 'var(--ok)' : P.atk && P.atk.cur ? (P.atk.cur.n && P.atk.cur.sum / P.atk.cur.n >= P.atk.cur.w * .92 ? 'var(--ok)' : 'var(--warnc)') : /clavado/.test(st) ? 'var(--ok)' : /^Brinco: .* [+−]\d/.test(st) ? 'var(--warnc)' : '';
   const nxEl = $('pNext'); let soon = false;
   if (P.route) renderRoute();
@@ -3916,7 +3925,9 @@ function render(){
     $('pTgtLab').textContent = hrTgt() ? 'Pulso' : P.mode === 'grade' ? 'Guía' : 'Objetivo';
     $('pTgt').textContent = hrTgt() ? hrTgt() + ' lpm' : tgt + ' W';
     $('pIntProg').style.width = (el / seg.d * 100) + '%';
-    { const b = $('pIntBox'); b.style.setProperty('--ip', (el / seg.d * 100).toFixed(1) + '%'); b.style.setProperty('--ic', ZH[zone(segInt(seg) * P.mult)] || 'var(--acc)'); b.classList.toggle('end', left <= 10 && P.running); }
+    { const b = $('pIntBox'); b.style.setProperty('--ip', (el / seg.d * 100).toFixed(1) + '%'); b.style.setProperty('--ic', ZH[zone(segInt(seg) * P.mult)] || 'var(--acc)'); b.classList.toggle('end', left <= 10 && P.running);
+      const nx5 = P.wk.segs[P.segI + 1], on5 = !!nx5 && left <= 5 && P.running && P.wk.test !== 'rampa';
+      b.classList.toggle('nx', on5); if (on5) b.style.setProperty('--nc', ZH[zone(segInt(nx5) * P.mult)] || 'var(--acc)'); }
     $('pProg').style.width = (P.wt / P.total * 100) + '%';
     const nx = P.wk.segs[P.segI + 1];
     const nw = !nx ? '' : P.mode === 'hr' && nx.h ? segHr(nx) + ' lpm' : segW(nx, 0, P.mult) + (nx.p0 != null ? '-' + segW(nx, nx.d, P.mult) : '') + ' W';
@@ -3975,9 +3986,10 @@ function renderCtl(){
   const [lm, lp] = P.mode === 'grade' ? ['−0,5 %', '+0,5 %'] : P.mode === 'hr' ? ['−2 lpm', '+2 lpm'] : P.wk ? ['−5 %', '+5 %'] : ['−10 W', '+10 W'];
   b.push(`<button class="btn" onclick="adj(-1)">${ICON.minus}${lm}</button>`, `<button class="btn" onclick="adj(1)">${ICON.plus}${lp}</button>`);
   if (!P.wk) b.push(`<button class="btn" onclick="adj(0)">${ICON.reset}${P.mode === 'grade' ? 'Llano' : 'Reset'}</button>`);
-  if (P.wk && P.wk.test !== 'rampa') b.push(`<button class="btn half" onclick="segLen(-1)">${ICON.minus}1' este bloque</button>`, `<button class="btn half" onclick="segLen(1)">${ICON.plus}1' este bloque</button>`);
   const mt = {erg:['ERG', 'el rodillo fija los vatios'], grade:['pendiente', 'tú controlas el esfuerzo'], hr:['pulso', 'el rodillo ajusta los vatios a tu pulso']}[P.mode];
-  b.push(`<button class="btn full" onclick="toggleMode()"><span>Modo <b style="color:var(--acc)">${mt[0]}</b><span class="mut">: ${mt[1]}. Toca para cambiar</span></span></button>`);
+  // v0.45.1: en un workout, el modo y "Más" (alargar o acortar el bloque) comparten una fila
+  if (P.wk && P.wk.test !== 'rampa') b.push(`<button class="btn half mode" onclick="toggleMode()"><span>Modo <b style="color:var(--acc)">${mt[0]}</b></span></button>`, `<button class="btn half" onclick="moreSheet()"><span>⋯ Más</span></button>`);
+  else b.push(`<button class="btn full" onclick="toggleMode()"><span>Modo <b style="color:var(--acc)">${mt[0]}</b><span class="mut">: ${mt[1]}. Toca para cambiar</span></span></button>`);
   $('pCtl').innerHTML = b.join('');
 }
 function togglePause(){
@@ -3991,6 +4003,14 @@ function skipSeg(){
   P.wt = P.starts[P.segI + 1]; curSeg(); P.lastSegI = P.segI; applyTarget(true); render(); drawPlayerChart();
 }
 // alarga o acorta el bloque actual 1 minuto (sin bajar de 10 s por delante)
+function moreSheet(){
+  if (!P.wk) return;
+  const seg = curSeg(), left = seg.d - (P.wt - P.starts[P.segI]);
+  openSheet(`<h2>este bloque</h2><div class="small mut" style="margin:-4px 0 14px">${esc(seg.n)}: quedan <b id="mbLeft" style="color:var(--txt)">${clock(left)}</b>. El resto del entreno se mueve.</div>
+    <div class="grid2"><button class="btn lg" onclick="segLen(-1);moreLeft()">${ICON.minus} 1 minuto</button><button class="btn lg" onclick="segLen(1);moreLeft()">${ICON.plus} 1 minuto</button></div>
+    <button class="btn block" style="margin-top:14px" onclick="closeSheet()">Listo</button>`);
+}
+function moreLeft(){ const el = $('mbLeft'); if (el && P.wk){ const seg = curSeg(); el.textContent = clock(seg.d - (P.wt - P.starts[P.segI])); } }
 function segLen(dir){
   if (!P.wk || P.wk.test === 'rampa') return;
   curSeg();
