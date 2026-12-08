@@ -131,7 +131,23 @@ h3{font:600 14px/1.2 var(--body);margin:0 0 8px;color:var(--mut)}
 .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
 .chip.on{color:var(--txt)} .chip.on .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(43,196,138,.2)}
-.chip.wait .dot{background:var(--warnc)}
+.chip.wait .dot{background:var(--warnc);animation:cpulse 1s ease-in-out infinite}
+@keyframes cpulse{50%{opacity:.3}}
+.chip.on{background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.devs{overflow:hidden}
+.chip{flex-wrap:wrap;align-content:center;row-gap:3px}
+.chip .cv{flex-basis:100%;padding-left:16px;text-align:left;font:700 19px/1 var(--num);color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip .cv:empty{display:none}
+#sHome .top{position:relative}
+#sHome .top::before{content:'';position:absolute;right:-16px;top:-26px;width:250px;height:190px;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent),transparent);pointer-events:none}
+#sHome .top::after{content:'';position:absolute;left:0;right:0;bottom:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--acc),#ffc23a 55%,transparent);box-shadow:0 0 8px color-mix(in srgb,var(--acc) 70%,transparent);opacity:.85;pointer-events:none}
+#sHome .top .tx,#sHome .mascot{position:relative;z-index:1}
+.hero.today .why{display:flex;align-items:center;gap:8px;margin:-4px 0 14px;font-size:14px;color:var(--mut)}
+.hero.today .why img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--acc)}
+.emptyb{text-align:center;color:var(--mut);padding:18px 14px 26px}
+.emptyb img{display:block;margin:0 auto 10px;max-height:160px;max-width:60%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.emptyb b{display:block;color:var(--txt);font:700 22px/1.1 var(--num);margin-bottom:6px}
+.emptyb div{max-width:340px;margin:0 auto 16px;line-height:1.4}
 /* hero de hoy */
 .hero{background:var(--s1);border-radius:var(--r1);overflow:hidden;margin-bottom:10px}
 .hero .viz{height:104px;background:var(--viz);padding:14px 0 0}
@@ -568,15 +584,16 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
   <div class="top"><div class="tx"><div class="date" id="hDate"></div><h1 id="hello">Hola</h1><div class="hsay" id="hSay" onclick="openCoach()"></div></div><img class="mascot" id="mascot" src="mascota/saludo.webp" alt="" onclick="openCoach()"></div>
   <div id="homeWarn"></div>
   <div id="recover"></div>
+  <div id="heroBox"></div>
+  <div class="devs">
+    <button class="chip" id="cTrainer" onclick="connectTrainer()"><i class="dot"></i><span>Rodillo</span><b class="cv"></b></button>
+    <button class="chip" id="cHR" onclick="connectHR()"><i class="dot"></i><span>Pulso</span><b class="cv"></b></button>
+    <button class="chip" id="cCad" onclick="connectCad()"><i class="dot"></i><span>Medidor</span><b class="cv"></b></button>
+  </div>
+  <div class="quick" id="quickBox"></div>
+  <div id="extraBox"></div>
   <div id="wrapBox"></div>
   <div id="installBox"></div>
-  <div class="devs">
-    <button class="chip" id="cTrainer" onclick="connectTrainer()"><i class="dot"></i><span>Rodillo</span></button>
-    <button class="chip" id="cHR" onclick="connectHR()"><i class="dot"></i><span>Pulso</span></button>
-    <button class="chip" id="cCad" onclick="connectCad()"><i class="dot"></i><span>Medidor</span></button>
-  </div>
-  <div id="heroBox"></div>
-  <div class="quick" id="quickBox"></div>
   <div class="card coachcard" id="coachCard" style="margin-top:10px" onclick="openCoach()"></div>
   <div id="weekRep"></div>
   <div id="backupCard"></div>
@@ -791,7 +808,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.44.2';
+const VER = '0.45.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2704,10 +2721,20 @@ function setChip(id, state, text){
   c.querySelector('span').textContent = text;
 }
 function updateConn(){
-  setChip('cTrainer', trainerOn() ? 'on' : '', trainerOn() ? (BT.dev.name || 'Rodillo') : 'Rodillo');
-  const hr = BT.hrDev && BT.hrDev.gatt.connected; setChip('cHR', hr ? 'on' : '', hr ? (BT.hrDev.name || 'Pulso') : 'Pulso');
-  const cd = BT.cadDev && BT.cadDev.gatt.connected; setChip('cCad', cd ? 'on' : '', cd ? (BT.cadDev.name || (BT.cadPM ? 'Medidor' : 'Cadencia')) : 'Medidor');
+  setChip('cTrainer', trainerOn() ? 'on' : '', 'Rodillo');
+  const hr = BT.hrDev && BT.hrDev.gatt.connected; setChip('cHR', hr ? 'on' : '', 'Pulso');
+  const cd = BT.cadDev && BT.cadDev.gatt.connected; setChip('cCad', cd ? 'on' : '', cd && !BT.cadPM ? 'Cadencia' : 'Medidor');
+  chipVals();
 }
+// v0.45: valor en directo en los chips de Inicio (vatios, pulso, cadencia); "listo" si está conectado sin datos
+function chipVals(){
+  const t = now(), fr = at => at && t - at < 4000, put = (id, v) => { const c = $(id), b = c && c.querySelector('.cv'); if (b) b.textContent = c.classList.contains('on') ? v : ''; };
+  const tw = fr(BT.fecAt) ? BT.fecP : fr(BT.cpAt) ? BT.cpP : null;
+  put('cTrainer', tw != null ? tw + ' W' : 'listo');
+  put('cHR', fr(BT.hrAt) && BT.hrV ? BT.hrV + ' ppm' : 'listo');
+  put('cCad', fr(BT.pmAt) ? BT.pmP + ' W' : fr(BT.cadAt) && BT.cadV ? BT.cadV + ' rpm' : 'listo');
+}
+setInterval(() => { if (!P.on && $('sHome').classList.contains('on')) chipVals(); }, 1000);
 
 // ================= WAKE LOCK + SONIDO =================
 // Pantalla encendida: wake lock del navegador y, de respaldo, un vídeo mudo en bucle (Chrome no apaga la pantalla mientras se reproduce un vídeo visible)
@@ -4970,6 +4997,22 @@ async function weeklyReport(force){
   if ($('sHome').classList.contains('on')) renderHome();
 }
 function setMascot(){ const el = $('mascot'); if (!el) return; const st = mascotState(); let m = st; const j = S.vuelta ? jerOf('yo') : null; if (j && JERF_OK[j] && m !== 'descanso') m = 'maillot_' + j; const src = 'mascota/' + m + '.webp'; if (!el.src.endsWith(src)) el.src = src; el.dataset.m = st; $('hSay').textContent = m !== st ? `¡Llevas el ${JERSEYS[j].n} de la ${vuRace().name}! ${homeSay(st)}` : homeSay(st); }
+// v0.45: sin plan, Inicio propone un workout de 40-45' según tu forma y cómo te levantas
+let SUG_OFF = 0;
+function suggestWk(){
+  const ls = loadSeries(60), last = ls[ls.length - 1], f = FEEL[today()];
+  const y = ACTS.filter(a => today() !== dkey(a.date) && now() - a.date < 1.6 * DAY).sort((a, b) => b.date - a.date)[0];
+  const hardY = y && y.ifv >= 0.85;
+  let ids, why;
+  if (noData()){ ids = ['z2_45', 'z2_45cad', 'tempo_3x8']; why = 'Para empezar, algo cómodo: así veo cómo andas.'; }
+  else if ((f != null && f >= 3) || last.tsb < -20){ ids = ['rec45', 'z2_45', 'rec_cad']; why = (f != null && f >= 3 ? 'Te has levantado cansado' : 'Llevas mucha carga') + ': hoy toca suave.'; }
+  else if (hardY){ ids = ['z2_45', 'z2_45prog', 'z2_45cad']; why = 'Ayer apretaste: hoy rodaje de base.'; }
+  else if (last.tsb > 0){ ids = ['ss_3x8', 'um_3x7', 'vo2_4x3', 'tempo_2x12', 'ou_3x6']; why = 'Estás fresco: buen día para apretar.'; }
+  else { ids = ['tempo_3x8', 'ss_4x6', 'z2_45prog', 'z2_tempo45']; why = 'Carga equilibrada: algo de calidad sin pasarse.'; }
+  const ws = ids.map(wkById).filter(Boolean);
+  const doy = Math.floor((kdate(today()) - new Date(new Date().getFullYear(), 0, 0)) / DAY);
+  return {wk: ws[(doy + SUG_OFF) % ws.length] || wkById('z2_45') || allWorkouts()[0], why};
+}
 function renderHome(){
   const d = new Date(), h = d.getHours();
   const ds = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
@@ -4985,12 +5028,13 @@ function renderHome(){
       Tienes una sesión sin guardar: ${esc(live.name)}, ${clock(live.rec.p.length)}.
       <div class="row" style="margin-top:10px"><button class="btn acc sm" onclick="recoverLive(true)">Guardar</button><button class="btn ghost sm" onclick="recoverLive(false)">Descartar</button></div></div>` : '';
 
+  $('extraBox').innerHTML = '';
   // v0.26: aviso de FTP en inicio (se puede posponer 14 días)
   { const e = ftpEstimate(), snooze = S.ftpSnooze && now() - S.ftpSnooze < 14 * DAY;
-    $('recover').innerHTML += e && e.w >= S.ftp * 1.03 && !snooze ? ftpCard(e, true).replace('</button></div></div>', `</button> <button class="btn ghost sm" style="margin-top:8px" onclick="S.ftpSnooze=now();saveS();renderHome()">Ahora no</button></div></div>`) : ''; }
-  if (S.vuelta && !S.vuelta.done) $('recover').innerHTML += vuBanner();
-  $('recover').innerHTML += adaptCard();
-  try { if (ACTS.length) $('recover').innerHTML += retosCard(true); } catch(e){}
+    $('extraBox').innerHTML += e && e.w >= S.ftp * 1.03 && !snooze ? ftpCard(e, true).replace('</button></div></div>', `</button> <button class="btn ghost sm" style="margin-top:8px" onclick="S.ftpSnooze=now();saveS();renderHome()">Ahora no</button></div></div>`) : ''; }
+  if (S.vuelta && !S.vuelta.done) $('extraBox').innerHTML += vuBanner();
+  $('extraBox').innerHTML += adaptCard();
+  try { if (ACTS.length) $('extraBox').innerHTML += retosCard(true); } catch(e){}
   // ---- Hoy
   const ts = todaySess(), nx = nextSess();
   let hero = '';
@@ -5012,10 +5056,14 @@ function renderHome(){
       ${nwk ? `<div class="mut" style="margin:-4px 0 0">Siguiente: <b style="color:var(--txt)">${DOWL[dow(kdate(nx.date))].toLowerCase()}, ${esc(nwk.name)}</b>, ${wkDurTxt(nwk)}.</div>` : '<div class="mut">Has terminado el plan. Elige el siguiente en la Biblioteca.</div>'}
     </div></div>`;
   } else {
-    hero = `<div class="hero"><div class="body">
-      <div class="kick">Sin plan activo</div><div class="title">Elige un plan</div>
-      <div class="mut" style="margin:-4px 0 14px">La app te organiza las semanas: qué toca cada día, con progresión y descansos.</div>
-      <button class="btn acc block lg" onclick="show('sLib');libTab('planes')">Ver planes</button></div></div>`;
+    const sg = suggestWk(), wk = sg.wk;
+    hero = `<div class="hero today"><div class="viz" onclick="openWk('${wk.id}')">${profileSVG(wk, '')}</div><div class="body">
+      <div class="kick">Hoy te propongo</div>
+      <div class="title">${esc(wk.name)}</div>
+      <div class="why"><img src="mascota/avatar.webp" alt="">${sg.why}</div>
+      <div class="metrics"><div><b>${wkDurTxt(wk)}</b><span>duración</span></div><div><b>${wkTSS(wk)}</b><span>TSS</span></div><div><b>${dec(wkIF(wk), 2)}</b><span>IF</span></div><div><b style="color:${TIPO_C[wk.tipo] || 'var(--acc)'}">${wk.tipo}</b><span>tipo</span></div></div>
+      <button class="btn acc block lg" onclick="startSession(wkById('${wk.id}'))">${ICON.play} Empezar</button>
+      <div class="row between" style="margin-top:10px"><button class="link" onclick="SUG_OFF++;renderHome()">Otra propuesta</button><button class="link" onclick="show('sLib');libTab('planes')">O sigue un plan ›</button></div></div></div>`;
   }
   $('heroBox').innerHTML = hero;
   $('wrapBox').innerHTML = wrBanner();
@@ -5026,8 +5074,8 @@ function renderHome(){
   // ---- Forma
   const ls = loadSeries(60), last = ls[ls.length - 1], fs = formState(last.tsb), adv = coachAdvice(last), f = FEEL[today()];
   const pos = Math.max(2, Math.min(98, (last.tsb + 40) / 70 * 100));
-  if (noData()) $('formCard').innerHTML = `<div class="fstate" style="color:var(--mut)">Sin datos todavía</div>
-    <div class="small mut" style="margin-top:6px">Tras tus primeras sesiones verás aquí si estás fresco, equilibrado o cargado, y qué te conviene hoy.</div>
+  if (noData()) $('formCard').innerHTML = `<div class="emptyc"><img src="mascota/descanso.webp" alt="" style="width:72px;height:72px"><div><div class="fstate" style="color:var(--mut);font-size:24px">Sin datos todavía</div>
+    <div class="small mut" style="margin-top:6px">Tras tus primeras sesiones verás aquí si estás fresco, equilibrado o cargado, y qué te conviene hoy.</div></div></div>
     <div class="feelq"><h3 style="margin:0">¿Cómo te levantas hoy?</h3>
       <div class="feel">${FEELS.map((x, i) => `<button class="${f === i ? 'on' : ''}" style="${f === i ? 'background:' + x.c : ''}" onclick="setFeel(${i})">${x.t}</button>`).join('')}</div></div>`;
   else $('formCard').innerHTML = `
@@ -5106,9 +5154,9 @@ function recoverLive(save){
 // ================= MI PLAN =================
 function renderPlan(){
   if (!PLAN){
-    $('planBox').innerHTML = `<div class="hero"><div class="body"><div class="kick">Sin plan activo</div><div class="title">Elige un plan</div>
-      <div class="mut" style="margin:-4px 0 14px">Cada plan te dice qué toca cada día, con progresión, semanas de descarga y un test al final.</div>
-      <button class="btn acc block lg" onclick="show('sLib');libTab('planes')">Ver planes</button></div></div>`;
+    $('planBox').innerHTML = `<div class="emptyb"><img src="mascota/entrenador.webp" alt=""><b>Aún no sigues ningún plan</b>
+      <div>Elige uno y te digo qué toca cada día, con progresión, semanas de descarga y un test al final. Los hay de sesiones de 45'.</div>
+      <button class="btn acc lg" onclick="show('sLib');libTab('planes')">Ver planes</button></div>`;
     return;
   }
   const pl = planById(PLAN.id), tk = today();
@@ -5170,13 +5218,13 @@ function skipSess(date, wkId){ const s = PLAN.sessions.find(x => x.date === date
 function quitPlan(){ if (!confirm('¿Abandonar el plan? Tus sesiones hechas se quedan guardadas.')) return; PLAN = null; LS.del('ht_plan'); renderPlan(); toast('Plan abandonado'); }
 
 // ================= BIBLIOTECA =================
-let LIB_TAB = 'planes', WK_FILTER = 'Todos', WK_45 = false;
+let LIB_TAB = 'planes', WK_FILTER = 'Todos', WK_45 = true; // v0.45: 40-45' por defecto
 function libTab(t){ LIB_TAB = t; renderLib(); }
 function renderLib(){
   document.querySelectorAll('#libTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === LIB_TAB));
   if (LIB_TAB === 'planes') renderPlans(); else if (LIB_TAB === 'trayectos') renderRoutes(); else renderWorkouts();
 }
-let PL_FILTER = 'Todos';
+let PL_FILTER = "Hasta 45'"; // v0.45: por defecto
 function renderPlans(){
   const list = PLANS.filter(p => PL_FILTER === 'Todos' || planFits45(p));
   $('libBox').innerHTML = (PLAN ? `<div class="warn">Tienes en marcha ${esc(planById(PLAN.id).name)}. Si empiezas otro, lo sustituye.</div>` : '') +
@@ -5433,7 +5481,7 @@ function showExt(id){
 }
 function anaActs(){
   const items = ACTS.map(a => ({k:'ht', date:a.date, a})).concat(EXT.map(e => ({k:'ext', date:e.date, e}))).sort((x, y) => y.date - x.date).slice(0, 100);
-  if (!items.length){ $('anaBox').innerHTML = '<div class="empty">Aquí aparecerán tus sesiones.<br><button class="btn acc" style="margin-top:14px" onclick="show(\'sLib\');libTab(\'workouts\')">Elegir un workout</button></div>'; return; }
+  if (!items.length){ $('anaBox').innerHTML = '<div class="emptyb"><img src="mascota/saludo.webp" alt=""><b>Aún no hay sesiones</b><div>Aquí aparecerán tus entrenos y tus salidas de Strava.</div><button class="btn acc" onclick="show(\'sLib\');libTab(\'workouts\')">Elegir un workout</button></div>'; return; }
   // agrupado por mes
   let html = S.strava ? '' : `<div class="small mut" style="margin:0 2px 12px">Conecta Strava en Ajustes para ver aquí también tus salidas y carreras, y que cuenten en la carga.</div>`;
   html += SEL ? `<div class="row" style="justify-content:space-between;align-items:center;margin:0 2px 10px"><b>${SEL.size ? SEL.size + (SEL.size === 1 ? ' elegida' : ' elegidas') : 'Toca las que quieras quitar'}</b><button class="btn sm" onclick="selMode(false)">Cancelar</button></div>`
@@ -5875,7 +5923,7 @@ function anaLogros(){
   const wy = wrYear(), top = (ACTS.some(a => new Date(a.date).getFullYear() === wy) ? `<button class="btn block" style="margin-bottom:12px" onclick="wrOpen(${wy})">✨ Tu ${wy} en Umbral</button>` : '') + retosCard(false) + funCard() + badgeCard();
   const all = allTimeBest(null);
   const six = {}; ACTS.filter(a => a.date > now() - 182 * DAY && !a.noPR).forEach(a => BEST_D.forEach(d => { const v = a.best && a.best[d]; if (v && (!six[d] || v > six[d].w)) six[d] = {w:v, date:a.date}; }));
-  if (!Object.keys(all).length){ $('anaBox').innerHTML = top + '<div class="empty">Aquí aparecerán tus récords de potencia cuando hagas sesiones.</div>'; return; }
+  if (!Object.keys(all).length){ $('anaBox').innerHTML = top + '<div class="emptyb"><img src="mascota/logro.webp" alt=""><b>Tus récords, aquí</b><div>Cuando hagas sesiones verás tus mejores vatios de 5 segundos a 1 hora.</div></div>'; return; }
   const ds = BEST_D.filter(d => all[d]);
   const curve = lineChart({h:200, yMin:0, yMax:Math.ceil(Math.max(...ds.map(d => all[d].w)) * 1.1 / 50) * 50, xLabels:ds.map((d, i) => ({i, t:BEST_L[d].replace(' min', "'").replace(' s', '"')})),
     series:[{vals:ds.map(d => all[d].w), color:'var(--acc)', w:2.5, dots:true}, {vals:ds.map(d => six[d] ? six[d].w : null), color:'#8b93a3', w:1.5, dash:true}]});
