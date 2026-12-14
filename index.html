@@ -816,7 +816,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.47.0';
+const VER = '0.48.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -2806,7 +2806,7 @@ function startSession(wk, sessKey, route, opts){
     on:true, wk, route:route || null, mult:(S.todayMult && S.todayMult.date === today() && wk) ? S.todayMult.mult : 1, free:!wk && !route, sessKey:sessKey || null, mode: wk ? (wk.modo || 'erg') : (opts && opts.hr ? 'hr' : 'grade'), hrT:opts && opts.hr || 0, hrOff:0, hrW:0, hrKey:null, hrSince:0, hrAdjWt:0, hrRdy:false, hrMem:{}, hrBad:0, rDist:0, vSpd:0, gain:0, diff:ROUTE_DIFF, gSent:null, gAt:0, grade:0, ergW: Math.round(S.ftp * .6 / 5) * 5,
     wt:0, segI:0, lastSegI:0, running:false, auto:true, manual:false, zero:0,
     start:null, rec:newRec(), dist:0, cum:[0], prRef:liveRef(), prSaid:{}, brAt:0, brStart:0, brHalf:0, brKm:0, clSaid:null, secI:null, draft:null, talk:null, talkAt:0, brRamp:0, lastSent:null, lastChart:0, p3:[],
-    w0:wPrime(), wbal:wPrime(), wLow:0, cutAt:0, origTotal:0, rescN:0, resc:null, edits:0, np4:0, npN:0, ghost:route && ROUTE_GHOST && !VU_RUN ? ghostOf(route.id) : null, gSide:null, brGh:0,
+    w0:wPrime(), wbal:wPrime(), wLow:0, cutAt:0, origTotal:0, rescN:0, resc:null, edits:0, hrrL:null, hhN:0, hhAt:0, dlv:null, np4:0, npN:0, ghost:route && ROUTE_GHOST && !VU_RUN ? ghostOf(route.id) : null, gSide:null, brGh:0,
     chal:(() => { if (!route || VU_RUN) return null; const k = ROUTE_CHAL || chalDefault(route); const c = chalByK(k); return c ? Object.assign(chalPace(route, S.ftp * c.f), {k, ftp:S.ftp}) : null; })(), cSide:null, brCh:0, pace:route ? (VU_RUN ? (ROUTE_PACE === 'no' ? null : pacePlan(route, 'max')) : paceForRoute(route)) : null, paceLast:0, brPc:0,
     vu:route && VU_RUN && S.vuelta ? {n:VU_RUN, said:{}, climbs:vuClimbs(route), last:0, ovAt:0} : null,
     atk:route && !VU_RUN && !S.atkOff ? {list:atkPlan(route, Date.now() % 1e9), i:0, cur:null, ok:0, pts:0, done:[]} : null,
@@ -2940,6 +2940,46 @@ function brPR(){
     if (avg > P.prRef[d]){ P.prSaid[d] = 1; brSay('¡Récord de ' + BEST_L[d] + '! ' + avg + ' W, antes ' + P.prRef[d] + '. ¡Croac!', null, {key:1}); frogCheer(); buzz([100, 60, 100, 60, 200]); return; }
   }
 }
+// ================= v0.48: PULSO EN DIRECTO =================
+// Deriva en vivo: pulso de los últimos 5 min frente al primer tramo de 5 min (pasado el 5) con vatios parecidos (±5 %).
+function driftNow(){
+  const n = P.rec.p.length; if (n < 900) return null;
+  const p = P.rec.p, h = P.rec.hr, win = (a) => { let sp = 0, sh = 0, k = 0; for (let i = a; i < a + 300; i++) if (h[i] > 0){ sp += p[i]; sh += h[i]; k++; } return k > 240 ? {p:sp / k, h:sh / k} : null; };
+  const cur = win(n - 300); if (!cur || cur.p < 60) return null;
+  for (let a = 300; a <= n - 600; a += 60){ const b = win(a); if (!b || Math.abs(b.p - cur.p) > cur.p * .05) continue;
+    return {d:Math.round(cur.h - b.h), pct:Math.round((cur.h - b.h) / b.h * 1000) / 10, p:Math.round(cur.p), a}; }
+  return null;
+}
+// Recuperación del pulso: cuánto baja en los 60 s siguientes a un bloque duro (≥ 95 % FTP y ≥ 1 min) si lo que sigue es suave (< 70 %).
+const hrrHard = s => s && !s.h && s.d >= 60 && segInt(s) >= .95;
+function hrrAt(rec, wk, j){
+  const si = rec.si, h = rec.hr, k = si[j]; if (!wk || !wk.segs[k] || !hrrHard(wk.segs[k]) || j + 62 >= h.length) return null;
+  for (let i = j - 2; i <= j + 62; i++) if (!(h[i] > 40)) return null;
+  for (let i = j + 1; i <= j + 60; i++){ const s2 = wk.segs[si[i]]; if (!s2 || segInt(s2) >= .7) return null; }
+  const e = Math.round((h[j - 2] + h[j - 1] + h[j]) / 3), m = Math.round((h[j + 58] + h[j + 59] + h[j + 60] + h[j + 61] + h[j + 62]) / 5);
+  return {k, n:wk.segs[k].n, e, m, d:e - m};
+}
+function hrrOf(rec, wk){
+  if (!wk || !rec.si || rec.si.length !== rec.p.length) return null;
+  const L = []; for (let j = 2; j < rec.si.length - 1; j++) if (rec.si[j + 1] !== rec.si[j]){ const r = hrrAt(rec, wk, j); if (r) L.push(r); }
+  return L.length ? {avg:Math.round(avgF(L.map(x => x.d))), n:L.length, list:L.map(x => ({n:x.n, e:x.e, m:x.m, d:x.d}))} : null;
+}
+function brHrr(){
+  if (!P.wk || !P.rec.si) return;
+  const n = P.rec.si.length, j = n - 63; if (j < 2 || P.rec.si[j + 1] === P.rec.si[j]) return;
+  const r = hrrAt(P.rec, P.wk, j); if (!r) return;
+  (P.hrrL = P.hrrL || []).push(r.d);
+  brSay(`Recuperación: −${r.d} lpm en 1 minuto (de ${r.e} a ${r.m}).${r.d >= 30 ? ' ¡Muy bien!' : ''}`, null, {nov:1});
+}
+// Pulso alto en un bloque de Z2 en ERG o pendiente: más de 60 s seguidos por encima de tu Z2, pasados 3 min del bloque.
+function brHrHigh(){
+  if (!P.wk || P.mode === 'hr' || !S.lthr) { P.hhN = 0; return; }
+  const s = curSeg(); if (!s || s.p == null || s.h || s.d < 300){ P.hhN = 0; return; }
+  const z = segInt(s) * P.mult; if (z < .56 || z > .75 || P.wt - P.starts[P.segI] < 180){ P.hhN = 0; return; }
+  const top = Math.round(S.lthr * .89), h = curHR();
+  P.hhN = h > top ? (P.hhN || 0) + 1 : 0;
+  if (P.hhN >= 60 && now() - (P.hhAt || 0) > 300000 && now() - P.brAt > 10000){ P.hhAt = now(); P.hhN = 0; brSay(`Llevas un minuto por encima de tu Z2 de pulso (${h} lpm, tope ${top}). Afloja un poco.`, null, {key:1}); }
+}
 // v0.31: aviso de cansancio. Cada minuto, desde el 15, compara los últimos 5 min con el primer tramo de 5 min (pasado el 5)
 // con vatios parecidos (±5 %). Si el pulso ha subido 8 lpm o más, Brinco avisa (como mucho cada 10 min).
 function brDrift(){
@@ -2960,7 +3000,8 @@ function brTick(){
     if (g >= 8 && now() - P.brRamp > 180000 && now() - P.brAt > 20000){ P.brRamp = now(); brSay(brPick('ramp', {g:Math.round(g)}), 'puerto'); }
     brGhost(); brChal(); brPace(); brVuelta(); brClimb();
   }
-  brDrift();
+  brDrift(); brHrr(); brHrHigh();
+  if (P.rec.p.length % 60 === 0) P.dlv = driftNow();
   if (!P.wk && P.wt > 0 && P.wt % 1200 === 0) brSay(brPick('drink'), 'bebe');
   if (P.wbal != null && P.wk && P.wbal / P.w0 < .2 && !P.wLow && now() - P.brAt > 15000){ P.wLow = 1; brSay(brPick('wlow'), null, {key:1}); }
   if (P.wbal != null && P.wLow && P.wbal / P.w0 > .6) P.wLow = 0;
@@ -3441,6 +3482,12 @@ function vsLive(){
   if (m < 20) return null;
   if (nh > 20 && mh > 20) return {hr:Math.round(sh / nh - qh / mh)};
   return {p:Math.round(sp / 30 - qp / m)};
+}
+function hrrCard(a){
+  const r = a.hrr; if (!r) return '';
+  return `<div class="card" style="margin:12px 0"><b>❤️ Recuperación del pulso: −${r.avg} lpm en 1 min</b>
+    <div class="small mut">Media de ${r.n === 1 ? '1 intervalo' : r.n + ' intervalos'}. Cuanto más baja en ese minuto, mejor estás.</div>
+    <div class="tags" style="margin-top:8px">${r.list.map((x, i) => `<span class="tag">${i + 1}: −${x.d} <span class="mut">(${x.e}→${x.m})</span></span>`).join('')}</div></div>`;
 }
 function vsCard(a){
   const v = a.vs; if (!v) return '';
@@ -3982,6 +4029,7 @@ function drawPlayerChart(){
       ${hasHR ? (() => { const hs = r.hr.slice(from); return hrPolyline(xs, hs, H, hrScale(hs)); })() : ''}</svg>`;
   }
   const leg = [];
+  if (P.dlv) leg.push(`deriva <b style="color:${P.dlv.pct < 5 ? 'var(--ok)' : 'var(--warnc)'}">${P.dlv.pct > 0 ? '+' : ''}${dec(P.dlv.pct)} %</b>`);
   if (hasHR) leg.push('<b style="color:var(--hr)">━</b> pulso');
   if (P.prev && P.wk) leg.push(`gris: tú el ${fdm(new Date(P.prev.a.date))}`);
   $('pChartBox').innerHTML = svg + (leg.length ? `<div class="pvs">${leg.join(' · ')}</div>` : '');
@@ -4176,6 +4224,7 @@ function endSession(){
     }
   }
   { const hc = hrcOf(P.rec); if (hc){ meta.hrc = hc; saveActs(); } }
+  if (P.wk){ const rr = hrrOf(P.rec, P.wk); if (rr){ meta.hrr = rr; saveActs(); } }
   if (pmLive() && BT.pmM.n >= 60){ meta.pmr = Math.round(BT.pmM.t / BT.pmM.p * 100) / 100; saveActs(); }
   if (P.atk && P.atk.done.length){ meta.atk = {ok:P.atk.ok, n:P.atk.done.length, pts:P.atk.pts}; saveActs(); }
   if (P.vu) vuFinish(meta, P.rec);
@@ -4328,6 +4377,7 @@ function showAct(id, fresh){
     ${fresh && !testBox && (() => { const e = ftpEstimate(); return e && e.w >= S.ftp * 1.03 ? ftpCard(e, true) : ''; })() || ''}
     ${testBox}
     ${vsCard(a)}
+    ${hrrCard(a)}
     ${a.vu ? vuActCard(a) : ''}
     ${a.atk ? `<div class="card" style="margin:12px 0"><b>⚔️ Ataques: seguiste ${a.atk.ok} de ${a.atk.n}</b><div class="small mut">${a.atk.pts ? '+' + a.atk.pts + ' puntos de ataque para los retos del mes.' : 'Esta vez se te fueron todos. La próxima.'}</div></div>` : ''}
     ${a.ghostRes ? `<div class="card" style="margin:12px 0;${a.ghostRes.best ? 'border:1px solid var(--acc)' : ''}"><b style="font-size:17px">${a.ghostRes.best ? (a.ghostRes.prev ? '⏱️ ¡Nueva mejor vez! ' + clock(a.ghostRes.dur) : '⏱️ Primera vez completado: ' + clock(a.ghostRes.dur)) : '⏱️ ' + clock(a.ghostRes.dur) + ' en este trayecto'}</b>
@@ -4823,6 +4873,15 @@ function hrcCard(a){
     <div class="small mut" style="margin-top:6px">${p ? `El ${fdm(new Date(p.date))}: ${pv} W (${ch > 0 ? '+' : ''}${ch} %). ` : ''}Media de la parte por pulso: ${c.w} W con ${c.hr} lpm durante ${dur(c.n)}.</div></div>`;
 }
 // v0.46: "Fondo por pulso" y "Base aeróbica" en una sola tarjeta
+function hrrTrendPart(){
+  const L = ACTS.filter(a => a.hrr && a.date >= now() - 120 * DAY).slice().sort((x, y) => x.date - y.date);
+  if (L.length < 2) return `<h3 style="margin-top:14px">Recuperación del pulso</h3><div class="small mut">Cuánto baja tu pulso en el minuto siguiente a cada intervalo duro. Aparece cuando hagas ${L.length ? 'otra sesión' : 'dos sesiones'} con intervalos y pulsómetro.</div>`;
+  const v = L.map(a => a.hrr.avg), half = Math.floor(L.length / 2), m1 = avgF(v.slice(0, half)), m2 = avgF(v.slice(half));
+  return `<h3 style="margin-top:14px">Recuperación del pulso</h3>
+    <div class="small mut" style="margin:-4px 0 6px">Pulsaciones que bajas en 1 minuto tras los intervalos duros. Cuanto más, mejor.</div>
+    ${lineChart({h:140, yMin:Math.max(0, Math.floor(Math.min(...v) / 5) * 5 - 5), yMax:Math.ceil(Math.max(...v) / 5) * 5 + 5, xLabels:xLabs(L.map(a => a.date)), series:[{vals:v, color:'var(--hr)', w:1.6, dots:true}]})}
+    <div class="small" style="margin-top:6px">${L.length >= 4 ? (m2 - m1 >= 2 ? `Recuperas más rápido: ${Math.round(m2 - m1)} pulsaciones más que al principio. 👍` : m2 - m1 <= -2 ? `Recuperas algo más lento que antes (${Math.round(m1 - m2)} pulsaciones menos). Puede ser cansancio acumulado.` : 'Tu recuperación se mantiene estable.') : 'Con unas cuantas sesiones más verás la tendencia.'}</div>`;
+}
 function hrcTrendPart(){
   const L = ACTS.filter(a => a.hrc && a.date >= now() - 180 * DAY).slice().reverse();
   if (L.length < 2) return `<div class="small mut" style="margin-top:12px">Con los workouts "Por pulso" (o rodando libre por pulso) verás también cuántos vatios mueves con las mismas pulsaciones.${L.length ? ' Llevas 1.' : ''}</div>`;
@@ -4844,7 +4903,7 @@ function aerobicCard(){
   const all = ACTS.filter(a => a.date >= since).slice().reverse().map(a => ({a, d:actDec(a)})).filter(x => x.d);
   // una deriva de más del 20 % suele ser una sesión rara (parada, calor, sin ventilador): no se dibuja para no aplastar la escala
   const L = all.filter(x => x.d.pct <= 20), out = all.length - L.length;
-  if (L.length < 2) return `<div class="card"><h2>Base aeróbica</h2><div class="small mut">Cuando hagas rodajes constantes de 20 minutos o más con pulsómetro (zona 2, tempo, sweet spot), aquí verás si tu pulso se mantiene estable y si mueves más vatios con las mismas pulsaciones. ${all.length ? 'Llevas ' + all.length + '.' : ''}</div>${hrcTrendPart()}</div>`;
+  if (L.length < 2) return `<div class="card"><h2>Base aeróbica</h2><div class="small mut">Cuando hagas rodajes constantes de 20 minutos o más con pulsómetro (zona 2, tempo, sweet spot), aquí verás si tu pulso se mantiene estable y si mueves más vatios con las mismas pulsaciones. ${all.length ? 'Llevas ' + all.length + '.' : ''}</div>${hrcTrendPart()}${hrrTrendPart()}</div>`;
   const xl = xLabs(L.map(x => x.a.date));
   const efs = L.map(x => x.d.ef), lo = Math.min(...efs), hi = Math.max(...efs);
   const half = Math.floor(L.length / 2), m1 = avgF(efs.slice(0, half)), m2 = avgF(efs.slice(half));
@@ -4858,7 +4917,7 @@ function aerobicCard(){
     <h3 style="margin-top:14px">Eficiencia (vatios por pulsación)</h3>
     ${lineChart({h:140, dp:2, yMin:Math.floor(lo * 10 - 1) / 10, yMax:Math.ceil(hi * 10 + 1) / 10, xLabels:xl, series:[{vals:efs, color:'var(--ok)', w:1.6, dots:true}]})}
     <div class="small" style="margin-top:6px">${L.length >= 4 ? (trend > 2 ? `Tu eficiencia sube un ${dec(trend)} %: mueves más vatios con las mismas pulsaciones. 👍` : trend < -2 ? `Tu eficiencia baja un ${dec(-trend)} %. Puede ser cansancio, calor o vatios del rodillo distintos.` : 'Tu eficiencia se mantiene estable.') : 'Con unas cuantas sesiones más verás la tendencia.'}</div>
-    ${hrcTrendPart()}</div>`;
+    ${hrcTrendPart()}${hrrTrendPart()}</div>`;
 }
 const avgF = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 // ===== Previsión de forma: CTL/ATL/TSB de los próximos días si cumples el plan (o si sigues como el último mes) =====
