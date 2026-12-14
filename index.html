@@ -816,7 +816,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weigh
 
 <script>
 'use strict';
-const VER = '0.46.0';
+const VER = '0.47.0';
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
@@ -3951,15 +3951,25 @@ function polyline(xs, ys, top, H, color, w){
   for (let i = 0; i < n; i += step) pts += xs[i] + ',' + (H - Math.min(ys[i], top) / top * H).toFixed(1) + ' ';
   return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
 }
+// v0.47: línea de pulso en la gráfica del entreno, con su propia escala y cortes donde no hay pulso
+function hrScale(hs){ const mx = Math.max(0, ...hs), hi = Math.max(S.lthr ? S.lthr * 1.08 : 180, mx + 5); return {hi, lo:Math.round(hi * .45)}; }
+function hrPolyline(xs, hs, H, sc){
+  const n = xs.length; if (n < 2) return '';
+  const step = Math.max(1, Math.ceil(n / 700)), rg = sc.hi - sc.lo; let out = '', pts = '', k = 0;
+  const flush = () => { if (k > 1) out += `<polyline points="${pts}" fill="none" stroke="var(--hr)" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`; pts = ''; k = 0; };
+  for (let i = 0; i < n; i += step){ const h = hs[i]; if (!(h > 40)){ flush(); continue; } pts += xs[i] + ',' + (H - Math.max(0, Math.min(h - sc.lo, rg)) / rg * H).toFixed(1) + ' '; k++; }
+  flush(); return out;
+}
 function drawPlayerChart(){
   if (P.route){ if (sceneOn()) sceneLive(); else $('pChartBox').innerHTML = routeScene(P.route, P.rDist, P.ghost ? ghostDist(P.ghost, P.rec.p.length) : null); return; }
-  const H = 100, r = P.rec;
+  const H = 100, r = P.rec, hasHR = r.hr.some(x => x > 40);
   let svg;
   if (P.wk){
     const top = Math.max(wkTop(P.wk) * P.mult, ...r.p.slice(-600), 1);
     svg = `<svg id="pChart" viewBox="0 0 ${P.total} ${H}" preserveAspectRatio="none">${profilePaths(P.wk, H, top)}
       ${P.prev ? `<g opacity=".5">${polyline(P.prev.wt, P.prev.sm, top, H, 'var(--mut)', 1.5)}</g>` : ''}
       ${polyline(r.wt, r.p, top, H, 'var(--txt)', 1.6)}
+      ${hasHR ? hrPolyline(r.wt, r.hr, H, hrScale(r.hr.slice(-600))) : ''}
       <line x1="${P.wt}" x2="${P.wt}" y1="0" y2="${H}" stroke="var(--txt)" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity=".7"/></svg>`;
   } else {
     const win = 600, n = r.p.length, from = Math.max(0, n - win);
@@ -3968,9 +3978,13 @@ function drawPlayerChart(){
     const ftpY = (H - S.ftp / top * H).toFixed(1);
     svg = `<svg id="pChart" viewBox="0 0 ${win} ${H}" preserveAspectRatio="none">
       <line x1="0" x2="${win}" y1="${ftpY}" y2="${ftpY}" stroke="#f5c518" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".5"/>
-      ${polyline(xs, ps, top, H, 'var(--acc)', 2)}</svg>`;
+      ${polyline(xs, ps, top, H, 'var(--acc)', 2)}
+      ${hasHR ? (() => { const hs = r.hr.slice(from); return hrPolyline(xs, hs, H, hrScale(hs)); })() : ''}</svg>`;
   }
-  $('pChartBox').innerHTML = svg + (P.prev && P.wk ? `<div class="pvs">gris: tú el ${fdm(new Date(P.prev.a.date))}</div>` : '');
+  const leg = [];
+  if (hasHR) leg.push('<b style="color:var(--hr)">━</b> pulso');
+  if (P.prev && P.wk) leg.push(`gris: tú el ${fdm(new Date(P.prev.a.date))}`);
+  $('pChartBox').innerHTML = svg + (leg.length ? `<div class="pvs">${leg.join(' · ')}</div>` : '');
 }
 function renderCtl(){
   if (P.route){
